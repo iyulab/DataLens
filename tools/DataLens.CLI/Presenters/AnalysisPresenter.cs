@@ -72,6 +72,12 @@ internal static class AnalysisPresenter
         }
 
         AnsiConsole.Write(table);
+        foreach (var col in report.Columns.Where(c => c.UnknownCodes.Count > 0))
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[yellow]{col.Name}: {string.Join(", ", col.UnknownCodes.Select(code => $"{code.Spellings[0]} ({code.Count:N0} rows)"))} may stand for \"unknown\": far from every other value[/]");
+        }
+
         AnsiConsole.WriteLine();
     }
 

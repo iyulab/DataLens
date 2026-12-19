@@ -8,6 +8,12 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+### Added
+
+- **The profile names numbers that may stand for "unknown"** (`ColumnProfile.UnknownCodes`): one value, or the last two, at an end of a numeric column, further off
+  than three times the range of all the others (once, for `9`, `99`, `999` …), in at least three rows and under half of them. Such a code is read as a
+  number by every statistic and model, and nothing said it was there. The profile of a plain CSV file now reads the file a second time for this.
+
 ## [0.27.1] - 2026-11-23
 
 ### Changed
