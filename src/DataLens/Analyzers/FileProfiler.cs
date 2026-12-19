@@ -1,5 +1,7 @@
 using System.Text;
+using CsvHelper;
 using DataLens.Models;
+using FilePrepper.Utils;
 using UInsight;
 
 namespace DataLens.Analyzers;
@@ -34,7 +36,7 @@ internal static class FileProfiler
             if (profile.Columns.Length != header.Count)
                 return null;
 
-            return ProfilingAnalyzer.BuildReport(profile, header, checked((int)profile.RowCount), header.Count);
+            return ProfilingAnalyzer.BuildReport(profile, header, checked((int)profile.RowCount), header.Count, scans => ReadCells(filePath, scans));
         }
         catch (InsightException)
         {
@@ -43,6 +45,20 @@ internal static class FileProfiler
         catch (IOException)
         {
             return null;
+        }
+    }
+
+    private static void ReadCells(string filePath, IReadOnlyDictionary<int, UnknownCodeScan> scans)
+    {
+        using var reader = new StreamReader(filePath, Encoding.UTF8);
+        using var csv = CsvReader.Create(reader, CsvUtils.ReaderOptions());
+        while (csv.Read())
+        {
+            foreach (var (index, scan) in scans)
+            {
+                if (index < csv.FieldCount)
+                    scan.Add(csv.GetString(index));
+            }
         }
     }
 

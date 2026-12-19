@@ -1,3 +1,4 @@
+using System.Globalization;
 using DataLens.Adapters;
 using DataLens.Models;
 using UInsight;
@@ -67,6 +68,8 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
         AnovaSummary? anova = null;
         MutualInfoSummary? mutualInfo = null;
         PermutationSummary? permutation = null;
+        string? permutationWithheld = null;
+        UnivariateSummary? univariate = null;
 
         var targetCol = options.TargetColumn;
         if (!string.IsNullOrEmpty(targetCol))
@@ -129,9 +132,10 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
                     }
                 }
             }
-            // 숫자 타겟 → PermutationImportance
+            // 숫자 타겟 → 열마다의 순위 상관 + PermutationImportance
             else if (numericCols.Contains(targetCol))
             {
+                univariate = NumericAssociationScorer.Rank(adapter, targetCol);
                 try
                 {
                     // 타겟을 피처 행렬에서 제외한다. 제외하지 않으면 모델이 타겟으로 타겟을
@@ -139,7 +143,13 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
                     // 모든 실피처의 permutation importance가 0이 된다. 피처-전용 행렬은
                     // 전 행을 유지하므로(중앙값 대체) targetArray 행 정합은 기존과 동일하다.
                     var featureCols = numericCols.Where(c => c != targetCol).ToList();
-                    if (featureCols.Count >= 1)
+                    if (importance is { ConditionNumber: var condition } && !(condition < PermutationSummary.MaxConditionNumber))
+                    {
+                        permutationWithheld = "The numeric features nearly determine one another (condition number "
+                            + (double.IsFinite(condition) ? condition.ToString("F0", CultureInfo.InvariantCulture) : "infinite")
+                            + "): shuffling one of them says how the fit split a shared signal, not what the column tells about the target.";
+                    }
+                    else if (featureCols.Count >= 1)
                     {
                         // 타깃이 비어 있는 행은 행렬에서도 뺀다(타깃 배열과 행 정합).
                         var rawTarget = adapter.ToArray(targetCol);
@@ -179,6 +189,8 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
             Anova = anova,
             MutualInfo = mutualInfo,
             Permutation = permutation,
+            PermutationWithheld = permutationWithheld,
+            Univariate = univariate,
             CategoricalMutualInfo = categoricalMi,
             CategoricalCorrelationRatio = categoricalRatio
         });

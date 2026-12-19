@@ -72,6 +72,12 @@ internal static class AnalysisPresenter
         }
 
         AnsiConsole.Write(table);
+        foreach (var col in report.Columns.Where(c => c.UnknownCodes.Count > 0))
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[yellow]{col.Name}: {string.Join(", ", col.UnknownCodes.Select(code => $"{code.Spellings[0]} ({code.Count:N0} rows)"))} may stand for \"unknown\": far from every other value[/]");
+        }
+
         AnsiConsole.WriteLine();
     }
 
@@ -362,6 +368,28 @@ internal static class AnalysisPresenter
 
             foreach (var f in report.MutualInfo.Features.OrderByDescending(f => f.Mi).Take(15))
                 table.AddRow(Markup.Escape(f.Name), f.Mi.ToString("F4"));
+
+            AnsiConsole.Write(table);
+            AnsiConsole.WriteLine();
+        }
+
+        if (report.PermutationWithheld is not null)
+        {
+            AnsiConsole.MarkupLine($"[yellow]Permutation importance not given.[/] {Markup.Escape(report.PermutationWithheld)}");
+            AnsiConsole.WriteLine();
+        }
+
+        if (report.Univariate is not null && report.Univariate.Features.Count > 0)
+        {
+            AnsiConsole.MarkupLine("[bold]Association with the target[/] (Spearman, one column at a time)");
+            var table = new Table()
+                .Border(TableBorder.Simple)
+                .AddColumn("Feature")
+                .AddColumn(new TableColumn("Rho").RightAligned())
+                .AddColumn(new TableColumn("Rows").RightAligned());
+
+            foreach (var f in report.Univariate.Features.Take(15))
+                table.AddRow(Markup.Escape(f.Name), f.Rho.ToString("F4"), f.Rows.ToString());
 
             AnsiConsole.Write(table);
             AnsiConsole.WriteLine();

@@ -156,6 +156,10 @@ foreach (var col in profile.Columns)
 }
 ```
 
+A numeric column's `UnknownCodes` are numbers that may stand for "unknown" or "not applicable": `99` on a scale of 1 to 4, one far-off value that many
+rows share. Each has its rows and the ways the cells write it. They are candidates, as a true value can be as far off: the mean and the extremes of the
+column are given with them in.
+
 ### 2. Descriptive Statistics
 
 Full numeric summary per column: count, mean, median, std, variance, Q1/Q3/IQR, skewness, kurtosis.
@@ -242,6 +246,8 @@ foreach (var col in distribution.Columns)
 ### 8. Feature Importance
 
 ANOVA F-test, mutual information, and permutation importance against a target column.
+For a numeric target, `report.Univariate` ranks each numeric feature by its Spearman correlation with it. `report.Permutation` is
+null when the features nearly determine one another (condition number of 30 or more), and `report.PermutationWithheld` says so.
 
 ```csharp
 var report = await DataLensEngine.FeatureImportance("data.csv", target: "Machining_Process");

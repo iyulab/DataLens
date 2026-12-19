@@ -19,4 +19,22 @@ public class ColumnProfile
     public double? StdDev { get; init; }
     public double? Min { get; init; }
     public double? Max { get; init; }
+
+    /// <summary>
+    /// Numbers of a numeric column that may stand for "unknown" or "not applicable": one value, or two, far from all the others and shared
+    /// by several rows (<c>99</c> on a scale of 1 to 4). Candidates only - one may be a true value. Empty when there are none.
+    /// </summary>
+    public List<UnknownCodeCandidate> UnknownCodes { get; init; } = [];
+}
+
+/// <summary>A number that may stand for "unknown" in its column.</summary>
+public class UnknownCodeCandidate
+{
+    public double Value { get; init; }
+
+    /// <summary>The rows that have it.</summary>
+    public long Count { get; init; }
+
+    /// <summary>How the cells write it (<c>99</c>, <c>99.0</c>): what to look for when replacing them.</summary>
+    public List<string> Spellings { get; init; } = [];
 }
