@@ -8,6 +8,15 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+### Added
+
+- **Parquet, JSON Lines, SVMlight and every workbook extension load** (`.parquet`, `.jsonl`, `.ndjson`, `.svm`, `.xlsm`, `.xltx`, …). The list
+  of readable extensions is FilePrepper's; DataLens kept a shorter copy of it and refused these files.
+
+### Changed
+
+- Requires FilePrepper 0.18.
+
 ## [0.28.0] - 2026-12-20
 
 ### Added

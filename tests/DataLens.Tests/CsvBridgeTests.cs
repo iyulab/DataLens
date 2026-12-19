@@ -139,12 +139,42 @@ public class CsvBridgeTests : IDisposable
         Assert.Equal("Busan", df.Rows[1]["region"]);
     }
 
+    [Theory]
+    [InlineData(".xlsm")]
+    [InlineData(".xltx")]
+    public async Task LoadAsync_reads_every_workbook_extension(string extension)
+    {
+        var workbook = Path.Combine(_tempDir, "sales.xlsx");
+        await DataPipeline.FromData([new() { ["region"] = "Seoul", ["amount"] = "100" }]).ToExcelAsync(workbook);
+        var path = Path.ChangeExtension(workbook, extension);
+        File.Copy(workbook, path);
+
+        var df = await CsvBridge.LoadAsync(path);
+
+        Assert.Equal("Seoul", Assert.Single(df.Rows)["region"]);
+    }
+
+    [Fact]
+    public async Task LoadAsync_reads_json_lines_and_svmlight()
+    {
+        var lines = Path.Combine(_tempDir, "sales.jsonl");
+        File.WriteAllText(lines, "{\"region\":\"Seoul\",\"amount\":100}\n{\"region\":\"Busan\",\"amount\":200}\n");
+        var svm = Path.Combine(_tempDir, "rank.svm");
+        File.WriteAllText(svm, "1 1:0.5 2:3\n0 1:0.25 2:4\n");
+
+        var fromLines = await CsvBridge.LoadAsync(lines);
+        var fromSvm = await CsvBridge.LoadAsync(svm);
+
+        Assert.Equal(["100", "200"], fromLines.Rows.Select(r => r["amount"]));
+        Assert.Equal(["1", "0"], fromSvm.Rows.Select(r => r["label"]));
+    }
+
     [Fact]
     public async Task LoadAsync_UnknownExtension_ThrowsInsteadOfSilentCsvFallback()
     {
         // Pre-fix behavior silently parsed this as CSV; a binary/unrecognized format
         // must fail loudly instead of returning a garbage DataFrame.
-        var path = Path.Combine(_tempDir, "data.parquet");
+        var path = Path.Combine(_tempDir, "data.png");
         File.WriteAllText(path, "not actually csv content");
 
         await Assert.ThrowsAsync<NotSupportedException>(() => CsvBridge.LoadAsync(path));

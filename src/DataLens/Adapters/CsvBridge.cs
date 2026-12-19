@@ -1,11 +1,12 @@
 using System.Text.Json;
 using FilePrepper.Pipeline;
+using FilePrepper.Utils;
 
 namespace DataLens.Adapters;
 
 /// <summary>
 /// 파일 경로 → FilePrepper DataPipeline → DataFrame 로드 브릿지.
-/// CSV / TSV / JSON / Excel(xlsx/xls) 입력을 받아 DataFrame 으로 변환한다.
+/// 어느 확장자가 어느 형식인가는 FilePrepper 의 <see cref="DataFileFormats"/> 하나가 정한다 — 여기서 목록을 다시 적지 않는다.
 /// </summary>
 public static class CsvBridge
 {
@@ -16,22 +17,31 @@ public static class CsvBridge
         if (!File.Exists(filePath))
             throw new FileNotFoundException($"File not found: {filePath}", filePath);
 
-        var ext = Path.GetExtension(filePath).ToLowerInvariant();
-        // A delimited file is read straight into the frame's columns: through a pipeline it was a dictionary per
-        // row first, about twenty times the file in memory.
-        var df = ext switch
-        {
-            ".csv" or ".tsv" => await DataFrame.FromCsvAsync(filePath, encoding: options.Encoding),
-            ".json" => DataPipeline.FromData(await LoadJsonAsync(filePath)).ToDataFrame(),
-            ".xlsx" or ".xls" => (await DataPipeline.FromExcelAsync(filePath)).ToDataFrame(),
-            _ => throw new NotSupportedException(
-                $"Unsupported file extension '{ext}' for '{filePath}'. Supported: .csv, .tsv, .json, .xlsx, .xls")
-        };
+        var df = await ReadAsync(filePath, options);
 
         if (options.RemoveDuplicateRows)
             df = RemoveDuplicateRows(df);
 
         return df;
+    }
+
+    private static async Task<DataFrame> ReadAsync(string filePath, CsvLoadOptions options)
+    {
+        // An extension that names no format is refused: read as delimited text, an image or an archive would be a table of nonsense.
+        var ext = Path.GetExtension(filePath).ToLowerInvariant();
+        if (!DataFileFormats.ReadableExtensions.Contains(ext))
+            throw new NotSupportedException(
+                $"Unsupported file extension '{ext}' for '{filePath}'. Supported: {string.Join(", ", DataFileFormats.ReadableExtensions)}");
+
+        return DataFileFormats.FromPath(filePath) switch
+        {
+            // A delimited file is read straight into the frame's columns: through a pipeline it was a dictionary per
+            // row first, about twenty times the file in memory.
+            DataFileFormat.Csv or DataFileFormat.Tsv => await DataFrame.FromCsvAsync(filePath, encoding: options.Encoding),
+            DataFileFormat.Json when !DataFileFormats.IsJsonLines(filePath) =>
+                DataPipeline.FromData(await LoadJsonAsync(filePath)).ToDataFrame(),
+            _ => (await DataPipeline.FromFileAsync(filePath)).ToDataFrame(),
+        };
     }
 
     private static DataFrame RemoveDuplicateRows(DataFrame df)
