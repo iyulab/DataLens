@@ -8,6 +8,10 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires FilePrepper 0.17.
+
 ## [0.27.1] - 2026-11-23
 
 ### Changed
