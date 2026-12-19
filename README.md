@@ -246,6 +246,8 @@ foreach (var col in distribution.Columns)
 ### 8. Feature Importance
 
 ANOVA F-test, mutual information, and permutation importance against a target column.
+For a numeric target, `report.Univariate` ranks each numeric feature by its Spearman correlation with it. `report.Permutation` is
+null when the features nearly determine one another (condition number of 30 or more), and `report.PermutationWithheld` says so.
 
 ```csharp
 var report = await DataLensEngine.FeatureImportance("data.csv", target: "Machining_Process");
