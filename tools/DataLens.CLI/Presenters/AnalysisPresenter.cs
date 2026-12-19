@@ -367,6 +367,28 @@ internal static class AnalysisPresenter
             AnsiConsole.WriteLine();
         }
 
+        if (report.PermutationWithheld is not null)
+        {
+            AnsiConsole.MarkupLine($"[yellow]Permutation importance not given.[/] {Markup.Escape(report.PermutationWithheld)}");
+            AnsiConsole.WriteLine();
+        }
+
+        if (report.Univariate is not null && report.Univariate.Features.Count > 0)
+        {
+            AnsiConsole.MarkupLine("[bold]Association with the target[/] (Spearman, one column at a time)");
+            var table = new Table()
+                .Border(TableBorder.Simple)
+                .AddColumn("Feature")
+                .AddColumn(new TableColumn("Rho").RightAligned())
+                .AddColumn(new TableColumn("Rows").RightAligned());
+
+            foreach (var f in report.Univariate.Features.Take(15))
+                table.AddRow(Markup.Escape(f.Name), f.Rho.ToString("F4"), f.Rows.ToString());
+
+            AnsiConsole.Write(table);
+            AnsiConsole.WriteLine();
+        }
+
         if (report.Permutation is not null && report.Permutation.Features.Count > 0)
         {
             AnsiConsole.MarkupLine($"[bold]Permutation Importance[/] (baseline={report.Permutation.BaselineScore:F4})");

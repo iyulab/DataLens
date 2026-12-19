@@ -8,6 +8,20 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+### Changed
+
+- ***Breaking*: permutation importance is not given for numeric features that nearly determine one another** (condition number of 30 or
+  more: a first, a last and their difference; a total beside its parts). The fit behind it gives such columns large coefficients that
+  cancel, and shuffling one column breaks the cancelling: columns that say nothing about the target came first, with scores many times
+  the R² they are a share of. `FeatureReport.Permutation` is then null and `FeatureReport.PermutationWithheld` says why; read
+  `FeatureReport.Univariate` for the ranking.
+
+### Added
+
+- **`FeatureReport.Univariate` ranks every numeric feature by its Spearman correlation with a numeric target**, each on the rows where
+  both are present, with no value filled in.
+- `PermutationSummary.Metric` names the unit of the importance (the fall in R²).
+
 ## [0.27.1] - 2026-11-23
 
 ### Changed

@@ -6,7 +6,21 @@ public class FeatureReport
     public FeatureImportanceSummary? Importance { get; init; }
     public AnovaSummary? Anova { get; init; }
     public MutualInfoSummary? MutualInfo { get; init; }
+
+    /// <summary>
+    /// 숫자 타깃에 대한 숫자 피처의 순열 중요도. 피처들이 서로를 거의 설명하는 표에서는 내지 않는다 —
+    /// 그 이유는 <see cref="PermutationWithheld"/> 에 있고, 순위는 <see cref="Univariate"/> 가 준다.
+    /// </summary>
     public PermutationSummary? Permutation { get; init; }
+
+    /// <summary>순열 중요도를 내지 않은 이유. 냈거나 애초에 대상이 아니면 null.</summary>
+    public string? PermutationWithheld { get; init; }
+
+    /// <summary>
+    /// 숫자 타깃과 숫자 피처 하나하나의 순위 상관(Spearman). 열마다 따로 재므로 피처끼리의 공선성에 흔들리지 않는다 —
+    /// 대신 여럿이 함께일 때만 드러나는 관계와 단조가 아닌 관계는 보지 못한다.
+    /// </summary>
+    public UnivariateSummary? Univariate { get; init; }
 
     /// <summary>
     /// 범주 타깃과 범주 피처 사이의 상호정보량(nat, 우연 수준을 뺀 값 — 두 열을 무작위로 짝지었을 때 추정의 기댓값). <see cref="MutualInfo"/> 는 숫자 피처만 읽으므로
@@ -100,8 +114,36 @@ public class MutualInfoFeatureResult
     public double Mi { get; init; }
 }
 
+public class UnivariateSummary
+{
+    /// <summary>연관의 세기(|Rho|)가 큰 순서.</summary>
+    public List<UnivariateFeatureResult> Features { get; init; } = [];
+}
+
+public class UnivariateFeatureResult
+{
+    public string Name { get; init; } = "";
+    public int Index { get; init; }
+
+    /// <summary>타깃과의 Spearman 순위 상관(-1..1). 값이 하나뿐인 열은 0.</summary>
+    public double Rho { get; init; }
+
+    /// <summary>점수에 쓴 행 수(열과 타깃이 모두 있는 행 — 결측을 채우지 않는다).</summary>
+    public int Rows { get; init; }
+}
+
 public class PermutationSummary
 {
+    /// <summary>
+    /// 공선성이 이 조건수에 이르면 순열 중요도를 내지 않는다. 선형 적합은 서로를 설명하는 열들에 크고 상쇄되는 계수를 주고,
+    /// 한 열만 섞으면 그 상쇄가 깨져 타깃과 무관한 열이 가장 중요해 보인다. 합성 표(300행 · 2,000행, 무관한 세 열의 합에 가까운 열 하나)에서
+    /// 조건수 12 까지는 순위가 맞았고, 35 에서 열 번에 두 번까지, 350 에서 아홉 번 이상 무관한 열이 실제 열을 앞섰다.
+    /// </summary>
+    public const double MaxConditionNumber = 30;
+
+    /// <summary><see cref="BaselineScore"/> 와 중요도의 단위: 결정계수 R². 중요도는 열을 섞었을 때 R² 가 내려간 폭이다.</summary>
+    public const string Metric = "r2";
+
     public double BaselineScore { get; init; }
     public List<PermutationFeatureResult> Features { get; init; } = [];
 }
