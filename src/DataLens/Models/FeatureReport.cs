@@ -3,7 +3,13 @@ namespace DataLens.Models;
 public class FeatureReport
 {
     public string? TargetColumn { get; init; }
+
+    /// <summary>
+    /// 숫자 피처의 구조 점수(분산과 서로의 중복). <b>타깃을 읽지 않는다</b> — 타깃과의 관계로 매긴 순위는
+    /// <see cref="Permutation"/> · <see cref="Univariate"/> · <see cref="Anova"/> · <see cref="MutualInfo"/> 에 있다.
+    /// </summary>
     public FeatureImportanceSummary? Importance { get; init; }
+
     public AnovaSummary? Anova { get; init; }
     public MutualInfoSummary? MutualInfo { get; init; }
 

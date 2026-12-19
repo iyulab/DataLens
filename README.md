@@ -251,11 +251,13 @@ null when the features nearly determine one another (condition number of 30 or m
 
 ```csharp
 var report = await DataLensEngine.FeatureImportance("data.csv", target: "Machining_Process");
-foreach (var feat in report.Importance!.Scores)
+foreach (var feat in report.MutualInfo!.Features.OrderByDescending(f => f.Mi))
 {
-    Console.WriteLine($"  {feat.Name}: {feat.Score:F4}");
+    Console.WriteLine($"  {feat.Name}: {feat.Mi:F4}");
 }
 ```
+
+`report.Importance` is a structure score (variance and redundancy among the features). It does not read the target.
 
 In a full analysis the same report is `analysis.Features`, switched on by `IncludeFeatures` together with `TargetColumn`.
 

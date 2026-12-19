@@ -12,10 +12,17 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 - **Parquet, JSON Lines, SVMlight and every workbook extension load** (`.parquet`, `.jsonl`, `.ndjson`, `.svm`, `.xlsm`, `.xltx`, …). The list
   of readable extensions is FilePrepper's; DataLens kept a shorter copy of it and refused these files.
+- `datalens importance` prints the ranking of categorical features, which only the JSON carried.
 
 ### Changed
 
 - Requires FilePrepper 0.18.
+
+### Fixed
+
+- **`datalens importance` no longer opens with a chart of scores that never read the target.** The chart headed "Importance Scores" is a
+  structure score (variance and redundancy among the features), so a column of noise could stand first above a ranking that put it last. The
+  rankings against the target now come first, and the chart comes last under the name "Structure score".
 
 ## [0.28.0] - 2026-12-20
 

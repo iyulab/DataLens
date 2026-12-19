@@ -332,13 +332,42 @@ internal static class AnalysisPresenter
         AnsiConsole.MarkupLine($"[bold underline]Feature Importance[/]  (target: {Markup.Escape(report.TargetColumn ?? "N/A")})");
         AnsiConsole.WriteLine();
 
-        if (report.Importance is not null && report.Importance.Scores.Count > 0)
+        // What says something about the target comes first; the structure score does not read it and comes last.
+        if (report.Permutation is not null && report.Permutation.Features.Count > 0)
         {
-            AnsiConsole.MarkupLine("[bold]Importance Scores[/]");
-            var chart = new BarChart().Width(60);
-            foreach (var score in report.Importance.Scores.OrderByDescending(s => s.Score).Take(20))
-                chart.AddItem(Truncate(score.Name, 20), Math.Max(0, score.Score * 100), Color.Blue);
-            AnsiConsole.Write(chart);
+            AnsiConsole.MarkupLine($"[bold]Permutation Importance[/] (baseline={report.Permutation.BaselineScore:F4})");
+            var table = new Table()
+                .Border(TableBorder.Simple)
+                .AddColumn("Feature")
+                .AddColumn(new TableColumn("Importance").RightAligned())
+                .AddColumn(new TableColumn("StdDev").RightAligned());
+
+            foreach (var f in report.Permutation.Features.OrderByDescending(f => f.Importance).Take(15))
+                table.AddRow(Markup.Escape(f.Name), f.Importance.ToString("F4"), f.StdDev.ToString("F4"));
+
+            AnsiConsole.Write(table);
+            AnsiConsole.WriteLine();
+        }
+
+        if (report.PermutationWithheld is not null)
+        {
+            AnsiConsole.MarkupLine($"[yellow]Permutation importance not given.[/] {Markup.Escape(report.PermutationWithheld)}");
+            AnsiConsole.WriteLine();
+        }
+
+        if (report.Univariate is not null && report.Univariate.Features.Count > 0)
+        {
+            AnsiConsole.MarkupLine("[bold]Association with the target[/] (Spearman, one column at a time)");
+            var table = new Table()
+                .Border(TableBorder.Simple)
+                .AddColumn("Feature")
+                .AddColumn(new TableColumn("Rho").RightAligned())
+                .AddColumn(new TableColumn("Rows").RightAligned());
+
+            foreach (var f in report.Univariate.Features.Take(15))
+                table.AddRow(Markup.Escape(f.Name), f.Rho.ToString("F4"), f.Rows.ToString());
+
+            AnsiConsole.Write(table);
             AnsiConsole.WriteLine();
         }
 
@@ -373,41 +402,45 @@ internal static class AnalysisPresenter
             AnsiConsole.WriteLine();
         }
 
-        if (report.PermutationWithheld is not null)
+        if (report.CategoricalCorrelationRatio is not null && report.CategoricalCorrelationRatio.Features.Count > 0)
         {
-            AnsiConsole.MarkupLine($"[yellow]Permutation importance not given.[/] {Markup.Escape(report.PermutationWithheld)}");
-            AnsiConsole.WriteLine();
-        }
-
-        if (report.Univariate is not null && report.Univariate.Features.Count > 0)
-        {
-            AnsiConsole.MarkupLine("[bold]Association with the target[/] (Spearman, one column at a time)");
+            AnsiConsole.MarkupLine("[bold]Categorical features[/] (correlation ratio, the share of the target's variance)");
             var table = new Table()
                 .Border(TableBorder.Simple)
                 .AddColumn("Feature")
-                .AddColumn(new TableColumn("Rho").RightAligned())
-                .AddColumn(new TableColumn("Rows").RightAligned());
+                .AddColumn(new TableColumn("Ratio").RightAligned())
+                .AddColumn(new TableColumn("Levels").RightAligned());
 
-            foreach (var f in report.Univariate.Features.Take(15))
-                table.AddRow(Markup.Escape(f.Name), f.Rho.ToString("F4"), f.Rows.ToString());
+            foreach (var f in report.CategoricalCorrelationRatio.Features.OrderByDescending(f => f.Ratio).Take(15))
+                table.AddRow(Markup.Escape(f.Name), f.Ratio.ToString("F4"), f.Levels.ToString());
 
             AnsiConsole.Write(table);
             AnsiConsole.WriteLine();
         }
 
-        if (report.Permutation is not null && report.Permutation.Features.Count > 0)
+        if (report.CategoricalMutualInfo is not null && report.CategoricalMutualInfo.Features.Count > 0)
         {
-            AnsiConsole.MarkupLine($"[bold]Permutation Importance[/] (baseline={report.Permutation.BaselineScore:F4})");
+            AnsiConsole.MarkupLine("[bold]Categorical features[/] (mutual information with the target)");
             var table = new Table()
                 .Border(TableBorder.Simple)
                 .AddColumn("Feature")
-                .AddColumn(new TableColumn("Importance").RightAligned())
-                .AddColumn(new TableColumn("StdDev").RightAligned());
+                .AddColumn(new TableColumn("MI").RightAligned())
+                .AddColumn(new TableColumn("Levels").RightAligned());
 
-            foreach (var f in report.Permutation.Features.OrderByDescending(f => f.Importance).Take(15))
-                table.AddRow(Markup.Escape(f.Name), f.Importance.ToString("F4"), f.StdDev.ToString("F4"));
+            foreach (var f in report.CategoricalMutualInfo.Features.OrderByDescending(f => f.Mi).Take(15))
+                table.AddRow(Markup.Escape(f.Name), f.Mi.ToString("F4"), f.Levels.ToString());
 
             AnsiConsole.Write(table);
+            AnsiConsole.WriteLine();
+        }
+
+        if (report.Importance is not null && report.Importance.Scores.Count > 0)
+        {
+            AnsiConsole.MarkupLine("[bold]Structure score[/] (variance and redundancy; does not read the target)");
+            var chart = new BarChart().Width(60);
+            foreach (var score in report.Importance.Scores.OrderByDescending(s => s.Score).Take(20))
+                chart.AddItem(Truncate(score.Name, 20), Math.Max(0, score.Score * 100), Color.Blue);
+            AnsiConsole.Write(chart);
             AnsiConsole.WriteLine();
         }
     }
