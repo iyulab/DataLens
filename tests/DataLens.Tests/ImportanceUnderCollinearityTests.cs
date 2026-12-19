@@ -27,9 +27,12 @@ public class ImportanceUnderCollinearityTests
             double strong = Gaussian(random), weak = Gaussian(random), p = Gaussian(random), q = Gaussian(random), r = Gaussian(random);
             var row = new Dictionary<string, string>
             {
-                ["p"] = Text(p), ["q"] = Text(q), ["r"] = Text(r),
+                ["p"] = Text(p),
+                ["q"] = Text(q),
+                ["r"] = Text(r),
                 ["total"] = Text(p + q + r + slack * Gaussian(random)),
-                ["strong"] = Text(strong), ["weak"] = Text(weak),
+                ["strong"] = Text(strong),
+                ["weak"] = Text(weak),
                 ["y"] = Text(2 * strong + weak + Gaussian(random)),
             };
             change?.Invoke(i, row);
