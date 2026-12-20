@@ -17,6 +17,11 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 ### Changed
 
 - Requires FilePrepper 0.18.
+- Requires UInsight 0.44.0. Permutation importance is scored with a ridge regression whose penalty is chosen by generalized
+  cross-validation, so its values differ from before; it is still withheld when the numeric features nearly determine one another.
+- `AnalysisOptions.DbscanRowThreshold` is 500,000 rows by default (was 50,000): a table between the two now gets a DBSCAN report. UInsight
+  0.44.0 no longer meets every neighbour of every point. On standardized synthetic tables of 7 columns, 500,000 rows take 14 to 17 s, where
+  50,000 took 31 s.
 
 ### Fixed
 

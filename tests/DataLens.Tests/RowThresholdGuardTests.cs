@@ -192,7 +192,7 @@ public class RowThresholdGuardTests
 
         Assert.NotNull(ran.Dbscan);
         Assert.DoesNotContain(ranWarnings, w => w.Analyzer == "DBSCAN");
-        Assert.Equal(50_000u, new AnalysisOptions().DbscanRowThreshold);
+        Assert.Equal(500_000u, new AnalysisOptions().DbscanRowThreshold);
     }
 
     [Fact]

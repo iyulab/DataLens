@@ -8,7 +8,7 @@
     <!-- Core dependencies -->
     <PackageVersion Include="FilePrepper" Version="0.18.0" />
     <PackageVersion Include="UAnalytics" Version="0.31.0" />
-    <PackageVersion Include="UInsight" Version="0.43.1" />
+    <PackageVersion Include="UInsight" Version="0.44.0" />
 
     <!-- CLI dependencies -->
     <PackageVersion Include="System.CommandLine" Version="3.0.1" />
