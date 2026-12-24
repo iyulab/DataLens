@@ -1,4 +1,3 @@
-using System.Globalization;
 using DataLens.Adapters;
 using DataLens.Models;
 using UInsight;
@@ -29,15 +28,13 @@ public class RegressionAnalyzer : IAnalyzer<RegressionReport>
             return Task.FromResult(new RegressionReport { TargetColumn = targetCol });
 
         using var client = new InsightClient();
-        var targetArray = adapter.ToCleanArray(targetCol);
         var entries = new List<RegressionEntry>();
 
         foreach (var feature in featureCols)
         {
             try
             {
-                var featureArray = adapter.ToCleanArray(feature);
-                // 두 배열의 길이를 맞춤 (NaN 위치가 다를 수 있으므로)
+                // 두 열이 모두 있는 행만 쓴다
                 var (x, y) = AlignArrays(adapter, feature, targetCol);
                 if (x.Length < 3) continue;
 
@@ -67,20 +64,16 @@ public class RegressionAnalyzer : IAnalyzer<RegressionReport>
 
     private static (double[] x, double[] y) AlignArrays(DataAdapter adapter, string xCol, string yCol)
     {
-        var rows = adapter.DataFrame.Rows;
+        var xs = adapter.ToArray(xCol);
+        var ys = adapter.ToArray(yCol);
         var xList = new List<double>();
         var yList = new List<double>();
 
-        foreach (var row in rows)
+        for (int i = 0; i < xs.Length; i++)
         {
-            row.TryGetValue(xCol, out var xVal);
-            row.TryGetValue(yCol, out var yVal);
-
-            if (double.TryParse(xVal, NumberStyles.Float, CultureInfo.InvariantCulture, out var x) && double.TryParse(yVal, NumberStyles.Float, CultureInfo.InvariantCulture, out var y))
-            {
-                xList.Add(x);
-                yList.Add(y);
-            }
+            if (double.IsNaN(xs[i]) || double.IsNaN(ys[i])) continue;
+            xList.Add(xs[i]);
+            yList.Add(ys[i]);
         }
 
         return (xList.ToArray(), yList.ToArray());

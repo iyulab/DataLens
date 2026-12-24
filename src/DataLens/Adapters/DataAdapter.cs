@@ -146,50 +146,49 @@ public class DataAdapter
     }
 
     /// <summary>
-    /// NaN이 포함된 행을 제거한 clean matrix 반환.
+    /// NaN이 포함된 행을 제거한 clean matrix 반환. 빈 칸뿐 아니라 <c>NaN</c> 이라고 적힌 칸도 결측이다.
     /// </summary>
-    public double[,] ToCleanMatrix(params string[] columns)
+    public double[,] ToCleanMatrix(params string[] columns) => ToCleanMatrix(out _, columns);
+
+    /// <summary>
+    /// <see cref="ToCleanMatrix(string[])"/> 과 같은 행렬과, 남은 각 행이 표의 몇 번째 행(0-based)이었는지.
+    /// 결과가 «위치» 인 분석은 이것으로 표의 행 번호를 돌려준다.
+    /// </summary>
+    internal double[,] ToCleanMatrix(out int[] sourceRows, params string[] columns)
     {
-        var cols = columns.Length > 0 ? columns : _numericColumns.ToArray();
-        if (cols.Length == 0)
-            throw new InvalidOperationException("No numeric columns available.");
-
-        var rows = _dataFrame.Rows;
-        var cleanRows = new List<double[]>();
-
-        foreach (var row in rows)
+        var all = ToNumericMatrix(columns);
+        int nCols = all.GetLength(1);
+        var kept = new List<int>();
+        for (int i = 0; i < all.GetLength(0); i++)
         {
-            var values = new double[cols.Length];
-            bool hasNaN = false;
-            for (int j = 0; j < cols.Length; j++)
-            {
-                row.TryGetValue(cols[j], out var val);
-                if (double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out var d))
-                    values[j] = d;
-                else
-                {
-                    hasNaN = true;
-                    break;
-                }
-            }
-            if (!hasNaN)
-                cleanRows.Add(values);
+            bool complete = true;
+            for (int j = 0; j < nCols && complete; j++)
+                complete = !double.IsNaN(all[i, j]);
+            if (complete) kept.Add(i);
         }
 
-        var matrix = new double[cleanRows.Count, cols.Length];
-        for (int i = 0; i < cleanRows.Count; i++)
-            for (int j = 0; j < cols.Length; j++)
-                matrix[i, j] = cleanRows[i][j];
+        var matrix = new double[kept.Count, nCols];
+        for (int i = 0; i < kept.Count; i++)
+            for (int j = 0; j < nCols; j++)
+                matrix[i, j] = all[kept[i], j];
 
+        sourceRows = [.. kept];
         return matrix;
     }
 
     /// <summary>
     /// NaN이 포함된 값을 제거한 clean array 반환.
     /// </summary>
-    public double[] ToCleanArray(string column)
+    public double[] ToCleanArray(string column) => ToCleanArray(column, out _);
+
+    /// <summary>
+    /// <see cref="ToCleanArray(string)"/> 과 같은 배열과, 남은 각 값이 표의 몇 번째 행(0-based)이었는지.
+    /// </summary>
+    internal double[] ToCleanArray(string column, out int[] sourceRows)
     {
-        return ToArray(column).Where(v => !double.IsNaN(v)).ToArray();
+        var all = ToArray(column);
+        sourceRows = [.. Enumerable.Range(0, all.Length).Where(i => !double.IsNaN(all[i]))];
+        return [.. sourceRows.Select(i => all[i])];
     }
 
     /// <summary>

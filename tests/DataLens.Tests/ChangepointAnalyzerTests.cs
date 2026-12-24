@@ -1,5 +1,6 @@
 using DataLens.Adapters;
 using DataLens.Analyzers;
+using DataLens.Models;
 using FilePrepper.Pipeline;
 
 namespace DataLens.Tests;
@@ -270,5 +271,51 @@ public class ChangepointAnalyzerTests
 
         Assert.NotNull(report);
         Assert.Null(report.Multivariate);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("NaN")]
+    public async Task APositionIsARowOfTheTable_WhenEarlierRowsAreMissing(string missing)
+    {
+        // The level changes at row 120; rows 20..59 of "gappy" hold no value.
+        var rng = new Random(1);
+        string Level(int i) => ((i < 120 ? 0 : 100) + rng.NextDouble()).ToString("F4", System.Globalization.CultureInfo.InvariantCulture);
+        var data = new List<Dictionary<string, string>>();
+        for (int i = 0; i < 200; i++)
+            data.Add(new() { ["gappy"] = i is >= 20 and < 60 ? missing : Level(i), ["full"] = Level(i) });
+
+        var options = new AnalysisOptions { ChangepointPenalty = 500 };
+        var warnings = new List<AnalysisWarning>();
+        var report = await new ChangepointAnalyzer().AnalyzeAsync(new DataAdapter(DataPipeline.FromData(data).ToDataFrame()), options, warnings);
+
+        Assert.Empty(warnings);
+        foreach (var column in report.Columns)
+        {
+            Assert.Equal([120u], column.Changepoints);
+            Assert.Equal((0, 120), (column.Segments[0].Start, column.Segments[0].End));
+            Assert.Equal((120, 200), (column.Segments[1].Start, column.Segments[1].End));
+        }
+        var gappy = Assert.Single(report.Columns, c => c.Name == "gappy");
+        Assert.Equal(160, gappy.SampleSize);
+        Assert.Equal(80, gappy.Segments[0].Length);
+        Assert.Equal([120u], report.Multivariate!.Changepoints);
+    }
+
+    [Fact]
+    public async Task ACellReadingNaN_IsMissing_ForCorrelationAndRegressionToo()
+    {
+        var data = new List<Dictionary<string, string>>();
+        for (int i = 0; i < 40; i++)
+            data.Add(new() { ["x"] = i % 5 == 0 ? "NaN" : i.ToString(), ["y"] = (2 * i + i % 3).ToString() });
+
+        var adapter = new DataAdapter(DataPipeline.FromData(data).ToDataFrame());
+        var warnings = new List<AnalysisWarning>();
+        var correlation = await new CorrelationAnalyzer().AnalyzeAsync(adapter, AnalysisOptions.Default, warnings);
+        var regression = await new RegressionAnalyzer().AnalyzeAsync(adapter, new AnalysisOptions { TargetColumn = "y" }, warnings);
+
+        Assert.DoesNotContain(warnings, w => w.Category == WarningCategory.UpstreamError);
+        Assert.NotNull(correlation.Matrix);
+        Assert.Equal(2.0, Assert.Single(regression.Entries).Slope, 1);
     }
 }

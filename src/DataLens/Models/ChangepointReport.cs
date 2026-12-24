@@ -23,10 +23,10 @@ public class ColumnChangepointResult
     /// <summary>컬럼명.</summary>
     public string Name { get; init; } = "";
 
-    /// <summary>데이터 포인트 수.</summary>
+    /// <summary>분석에 쓴 값의 수(결측을 뺀 뒤).</summary>
     public int SampleSize { get; init; }
 
-    /// <summary>탐지된 변화점 인덱스 (0-based).</summary>
+    /// <summary>변화점마다 새 구간이 시작하는 표의 행 번호(0-based). 결측 행도 세는 번호다.</summary>
     public uint[] Changepoints { get; init; } = [];
 
     /// <summary>세그먼트 수 (변화점 + 1).</summary>
@@ -41,13 +41,13 @@ public class ColumnChangepointResult
 /// </summary>
 public class SegmentSummary
 {
-    /// <summary>세그먼트 시작 인덱스 (inclusive).</summary>
+    /// <summary>세그먼트가 시작하는 표의 행 번호 (inclusive).</summary>
     public int Start { get; init; }
 
-    /// <summary>세그먼트 끝 인덱스 (exclusive).</summary>
+    /// <summary>세그먼트가 끝나는 표의 행 번호 (exclusive).</summary>
     public int End { get; init; }
 
-    /// <summary>세그먼트 길이.</summary>
+    /// <summary>세그먼트에 든 값의 수. 결측이 있으면 <see cref="End"/> − <see cref="Start"/> 보다 작다.</summary>
     public int Length { get; init; }
 
     /// <summary>세그먼트 평균.</summary>
@@ -68,7 +68,7 @@ public class MultivariateChangepointResult
     /// <summary>분석에 포함된 숫자 컬럼 이름 목록.</summary>
     public IReadOnlyList<string> Columns { get; init; } = [];
 
-    /// <summary>탐지된 공통 변화점 인덱스 (0-based).</summary>
+    /// <summary>공통 변화점마다 새 구간이 시작하는 표의 행 번호(0-based). 분석에서 뺀 결측 행도 세는 번호다.</summary>
     public uint[] Changepoints { get; init; } = [];
 
     /// <summary>세그먼트 수 (변화점 + 1).</summary>

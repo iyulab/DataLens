@@ -27,7 +27,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
             SkippedForSize("Normal 비용의 컬럼별 변화점 탐지");
 
         // PELT는 시계열 데이터에 적용 → 각 숫자 컬럼을 독립적으로 분석
-        // 결측값은 제거한 clean array 사용 (PELT는 연속 데이터 필요)
+        // 결측값은 제거한 clean array 사용 (PELT는 연속 데이터 필요) — 답은 표의 행 번호로 되돌린다.
         using var client = new AnalyticsClient();
         var results = new List<ColumnChangepointResult>();
 
@@ -35,7 +35,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
         {
             try
             {
-                var data = adapter.ToCleanArray(col);
+                var data = adapter.ToCleanArray(col, out var sourceRows);
                 if (data.Length < options.ChangepointMinSegmentLength * 2)
                 {
                     // 최소 2개 세그먼트 분량의 데이터가 필요
@@ -48,14 +48,13 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
                     minSegmentLen: checked((int)options.ChangepointMinSegmentLength),
                     cost: ToPeltCost(options.ChangepointCost));
 
-                var changepoints = Indices(peltResult.Changepoints);
-                var segments = BuildSegmentSummaries(data, changepoints);
+                var segments = BuildSegmentSummaries(data, peltResult.Changepoints, sourceRows, adapter.RowCount);
 
                 results.Add(new ColumnChangepointResult
                 {
                     Name = col,
                     SampleSize = data.Length,
-                    Changepoints = changepoints,
+                    Changepoints = SourceRows(peltResult.Changepoints, sourceRows),
                     NSegments = checked((uint)peltResult.NSegments),
                     Segments = segments
                 });
@@ -76,7 +75,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
         {
             try
             {
-                var matrix = adapter.ToCleanMatrix();
+                var matrix = adapter.ToCleanMatrix(out var sourceRows);
                 int nRows = matrix.GetLength(0);
                 if (nRows >= options.ChangepointMinSegmentLength * 2)
                 {
@@ -99,7 +98,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
                     {
                         SampleSize = nRows,
                         Columns = numericColumns.ToList(),
-                        Changepoints = Indices(multiResult.Changepoints),
+                        Changepoints = SourceRows(multiResult.Changepoints, sourceRows),
                         NSegments = checked((uint)multiResult.NSegments)
                     };
                 }
@@ -122,8 +121,9 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
     private static double? Penalty(AnalysisOptions options) =>
         options.ChangepointPenalty == 0.0 ? null : options.ChangepointPenalty;
 
-    private static uint[] Indices(IReadOnlyList<int> changepoints) =>
-        [.. changepoints.Select(c => checked((uint)c))];
+    /// <summary>엔진이 답한 위치(결측을 뺀 배열의 것)를 표의 행 번호로.</summary>
+    private static uint[] SourceRows(IReadOnlyList<int> changepoints, int[] sourceRows) =>
+        [.. changepoints.Select(c => checked((uint)sourceRows[c]))];
 
     private static PeltCost ToPeltCost(ChangepointCost cost) => cost switch
     {
@@ -132,11 +132,11 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
         _ => throw new ArgumentOutOfRangeException(nameof(cost), cost, null),
     };
 
-    private static List<SegmentSummary> BuildSegmentSummaries(double[] data, uint[] changepoints)
+    private static List<SegmentSummary> BuildSegmentSummaries(double[] data, IReadOnlyList<int> changepoints, int[] sourceRows, int rowCount)
     {
         var boundaries = new List<int> { 0 };
         foreach (var cp in changepoints)
-            boundaries.Add((int)cp);
+            boundaries.Add(cp);
         boundaries.Add(data.Length);
 
         var segments = new List<SegmentSummary>();
@@ -157,8 +157,8 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
 
             segments.Add(new SegmentSummary
             {
-                Start = start,
-                End = end,
+                Start = s == 0 ? 0 : sourceRows[start],
+                End = end == data.Length ? rowCount : sourceRows[end],
                 Length = length,
                 Mean = mean,
                 StdDev = std

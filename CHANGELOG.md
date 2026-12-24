@@ -26,6 +26,12 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ### Fixed
 
+- **A changepoint is reported at its row of the table when the column has missing values.** Missing values are set aside before the search, and
+  the position came back counted without them: with 40 empty cells ahead of it, a change at row 120 was reported at row 80, with no warning.
+  `Changepoints`, `SegmentSummary.Start` and `End`, and the multivariate result are now rows of the table (0-based);
+  `SegmentSummary.Length` is the number of values, so it is smaller than `End - Start` where values are missing.
+- A numeric cell that reads `NaN` is a missing value in correlation, regression and changepoint detection, as it already was elsewhere. One such
+  cell removed the whole analysis from the result (with a warning).
 - **`datalens importance` no longer opens with a chart of scores that never read the target.** The chart headed "Importance Scores" is a
   structure score (variance and redundancy among the features), so a column of noise could stand first above a ranking that put it last. The
   rankings against the target now come first, and the chart comes last under the name "Structure score".
