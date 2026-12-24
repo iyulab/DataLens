@@ -10,6 +10,11 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ### Added
 
+- **The analyses that fill missing values say so.** `Outliers`, `Clusters`, `Pca` and `Features` carry `Imputation`: how many cells were filled
+  with the column's median, and for each column the count, the share and the value. A column filled in more than 5% of its rows raises a
+  `MissingValuesImputed` warning, and the command line prints a line above the result. The README lists what every analysis does with a missing value.
+- `IsolationForestReport.Contamination`, the share of rows marked. `AnomalyCount` follows from it and is not a finding; the README, the sample
+  and the command line now say so.
 - **Parquet, JSON Lines, SVMlight and every workbook extension load** (`.parquet`, `.jsonl`, `.ndjson`, `.svm`, `.xlsm`, `.xltx`, …). The list
   of readable extensions is FilePrepper's; DataLens kept a shorter copy of it and refused these files.
 - `datalens importance` prints the ranking of categorical features, which only the JSON carried.

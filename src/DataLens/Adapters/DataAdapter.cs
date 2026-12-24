@@ -1,3 +1,4 @@
+using DataLens.Models;
 using System.Globalization;
 using FilePrepper.Pipeline;
 
@@ -231,59 +232,53 @@ public class DataAdapter
     /// 결측값을 중앙값으로 대체한 matrix 반환.
     /// 클러스터링, PCA, 이상치 탐지 등 모든 행이 필요한 분석에 사용.
     /// </summary>
-    public double[,] ToImputedMatrix(params string[] columns)
+    public double[,] ToImputedMatrix(params string[] columns) => ToImputedMatrix(out _, columns);
+
+    /// <summary><see cref="ToImputedMatrix(string[])"/> 과 같은 행렬과, 무엇을 얼마나 채웠는지(채운 칸이 없으면 null).</summary>
+    internal double[,] ToImputedMatrix(out ImputationReport? imputation, params string[] columns)
     {
         var cols = columns.Length > 0 ? columns : _numericColumns.ToArray();
-        if (cols.Length == 0)
-            throw new InvalidOperationException("No numeric columns available.");
-
-        // 먼저 원본 matrix (NaN 포함) 생성
-        var rows = _dataFrame.Rows;
-        int nRows = rows.Count;
-        var matrix = new double[nRows, cols.Length];
+        var matrix = ToNumericMatrix(cols);
+        int nRows = matrix.GetLength(0);
+        var imputed = new List<ImputedColumn>();
 
         for (int j = 0; j < cols.Length; j++)
         {
-            int i = 0;
-            foreach (var row in rows)
-            {
-                row.TryGetValue(cols[j], out var val);
-                matrix[i, j] = double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : double.NaN;
-                i++;
-            }
-        }
-
-        // 컬럼별 중앙값으로 NaN 대체
-        for (int j = 0; j < cols.Length; j++)
-        {
-            var validValues = new List<double>();
+            var validValues = new List<double>(nRows);
             for (int i = 0; i < nRows; i++)
             {
                 if (!double.IsNaN(matrix[i, j]))
                     validValues.Add(matrix[i, j]);
             }
+            if (validValues.Count == nRows) continue;
 
             // 전부 결측인 열은 대체할 중앙값이 없어 NaN 으로 남고, 네이티브 분석(FeatureImportance · ANOVA · MutualInfo)이 «유한한 수가 아니다» 로
             // 셋 다 실패한다 — 열 하나가 분석 전체를 지운다. 전부 결측인 열은 상수 0 으로 두어 낮은 분산 열로 읽히게 한다(정보가 없는 열이다).
-            if (validValues.Count == 0)
+            double fill = 0.0;
+            if (validValues.Count > 0)
             {
-                for (int i = 0; i < nRows; i++)
-                    matrix[i, j] = 0.0;
-                continue;
+                validValues.Sort();
+                fill = validValues.Count % 2 == 0
+                    ? (validValues[validValues.Count / 2 - 1] + validValues[validValues.Count / 2]) / 2.0
+                    : validValues[validValues.Count / 2];
             }
-
-            validValues.Sort();
-            double median = validValues.Count % 2 == 0
-                ? (validValues[validValues.Count / 2 - 1] + validValues[validValues.Count / 2]) / 2.0
-                : validValues[validValues.Count / 2];
 
             for (int i = 0; i < nRows; i++)
             {
                 if (double.IsNaN(matrix[i, j]))
-                    matrix[i, j] = median;
+                    matrix[i, j] = fill;
             }
+
+            int filled = nRows - validValues.Count;
+            imputed.Add(new ImputedColumn { Name = cols[j], Filled = filled, Share = (double)filled / nRows, Value = fill });
         }
 
+        imputation = imputed.Count == 0 ? null : new ImputationReport
+        {
+            FilledCells = imputed.Sum(c => c.Filled),
+            FilledShare = imputed.Sum(c => c.Filled) / ((double)nRows * cols.Length),
+            Columns = [.. imputed.OrderByDescending(c => c.Filled)]
+        };
         return matrix;
     }
 
@@ -291,9 +286,12 @@ public class DataAdapter
     /// 결측값 대체 + Z-Score 정규화된 matrix 반환.
     /// 클러스터링, PCA 등 스케일에 민감한 분석에 사용.
     /// </summary>
-    public double[,] ToScaledMatrix(params string[] columns)
+    public double[,] ToScaledMatrix(params string[] columns) => ToScaledMatrix(out _, columns);
+
+    /// <summary><see cref="ToScaledMatrix(string[])"/> 과 같은 행렬과, 무엇을 얼마나 채웠는지(채운 칸이 없으면 null).</summary>
+    internal double[,] ToScaledMatrix(out ImputationReport? imputation, params string[] columns)
     {
-        var matrix = ToImputedMatrix(columns);
+        var matrix = ToImputedMatrix(out imputation, columns);
         int nRows = matrix.GetLength(0);
         int nCols = matrix.GetLength(1);
 

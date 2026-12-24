@@ -39,6 +39,12 @@ public class FeatureReport
     /// 따로 점수를 받는다 — <see cref="CategoricalMutualInfo"/> 와는 다른 양(타깃 분산 대비 설명 몫)이라 눈금이 같지 않다.
     /// </summary>
     public CategoricalCorrelationRatioSummary? CategoricalCorrelationRatio { get; init; }
+
+    /// <summary>
+    /// <see cref="Importance"/> · <see cref="Anova"/> · <see cref="MutualInfo"/> · <see cref="Permutation"/> 전에 중앙값으로 채운 숫자 피처의 결측(타깃은 채우지 않는다).
+    /// 채운 칸이 없으면 null. <see cref="Univariate"/> 와 범주 피처의 점수는 채우지 않고 있는 값으로만 잰다.
+    /// </summary>
+    public ImputationReport? Imputation { get; init; }
 }
 
 public class CategoricalCorrelationRatioSummary

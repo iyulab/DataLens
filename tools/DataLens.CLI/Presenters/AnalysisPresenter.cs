@@ -279,6 +279,7 @@ internal static class AnalysisPresenter
     {
         AnsiConsole.MarkupLine("[bold underline]Clustering[/]");
         AnsiConsole.WriteLine();
+        RenderImputation(report.Imputation);
 
         if (report.OptimalK.HasValue)
             AnsiConsole.MarkupLine($"  Optimal K (Gap Statistic): [bold]{report.OptimalK}[/]");
@@ -310,15 +311,29 @@ internal static class AnalysisPresenter
         AnsiConsole.WriteLine();
     }
 
+    /// <summary>Says which columns were filled before the analysis; nothing when none were.</summary>
+    private static void RenderImputation(ImputationReport? imputation)
+    {
+        if (imputation is null) return;
+
+        const int shown = 5;
+        var columns = string.Join(", ", imputation.Columns.Take(shown).Select(c => $"{c.Name} {c.Share:P1}"));
+        if (imputation.Columns.Count > shown) columns += $", and {imputation.Columns.Count - shown} more";
+        var color = imputation.Columns[0].Share > ImputationReport.WarningShare ? "yellow" : "dim";
+        AnsiConsole.MarkupLine($"  [{color}]Missing values filled with the column's median: {imputation.FilledCells:N0} cells ({Markup.Escape(columns)})[/]");
+        AnsiConsole.WriteLine();
+    }
+
     public static void RenderOutliers(OutlierReport report)
     {
         AnsiConsole.MarkupLine("[bold underline]Outlier Detection[/]");
         AnsiConsole.WriteLine();
+        RenderImputation(report.Imputation);
         AnsiConsole.MarkupLine($"  Total rows: {report.TotalRows:N0}");
         AnsiConsole.MarkupLine($"  Outliers: [bold]{report.OutlierCount:N0}[/] ({report.OutlierPercentage:F1}%)");
 
         if (report.IsolationForest is not null)
-            AnsiConsole.MarkupLine($"  IsolationForest: {report.IsolationForest.AnomalyCount} anomalies (threshold={report.IsolationForest.Threshold:F4})");
+            AnsiConsole.MarkupLine($"  IsolationForest: the {report.IsolationForest.AnomalyCount} highest-scoring rows ({report.IsolationForest.Contamination:P0} by setting, not a finding; score > {report.IsolationForest.Threshold:F4})");
         if (report.Lof is not null)
             AnsiConsole.MarkupLine($"  LOF: {report.Lof.AnomalyCount} anomalies (threshold={report.Lof.Threshold:F4})");
         if (report.Mahalanobis is not null)
@@ -331,6 +346,7 @@ internal static class AnalysisPresenter
     {
         AnsiConsole.MarkupLine($"[bold underline]Feature Importance[/]  (target: {Markup.Escape(report.TargetColumn ?? "N/A")})");
         AnsiConsole.WriteLine();
+        RenderImputation(report.Imputation);
 
         // What says something about the target comes first; the structure score does not read it and comes last.
         if (report.Permutation is not null && report.Permutation.Features.Count > 0)
@@ -449,6 +465,7 @@ internal static class AnalysisPresenter
     {
         AnsiConsole.MarkupLine("[bold underline]PCA[/]");
         AnsiConsole.WriteLine();
+        RenderImputation(report.Imputation);
         AnsiConsole.MarkupLine($"  Components: {report.NComponents}");
         AnsiConsole.MarkupLine($"  Total explained variance: {report.TotalExplainedVariance:F4}");
 

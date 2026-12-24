@@ -12,7 +12,7 @@ public class OutlierAnalyzer : IAnalyzer<OutlierReport>
         ICollection<AnalysisWarning>? warnings = null)
     {
         // 이상치 탐지는 모든 행이 필요 → 결측값 중앙값 대체 (정규화는 안 함, 원본 스케일에서 탐지)
-        var matrix = adapter.ToImputedMatrix();
+        var matrix = adapter.ToImputedMatrix(out var imputation);
         int nRows = matrix.GetLength(0);
         if (nRows < 3 || matrix.GetLength(1) < 1)
         {
@@ -22,6 +22,8 @@ public class OutlierAnalyzer : IAnalyzer<OutlierReport>
                 Message: $"이상치 탐지 입력 행 수가 {nRows}, 컬럼 수가 {matrix.GetLength(1)} (최소 3 행, 1 컬럼 필요)."));
             return Task.FromResult(new OutlierReport { TotalRows = nRows });
         }
+
+        imputation?.Warn("Outlier", warnings);
 
         // Mahalanobis 사전 진단: constant 컬럼이 있으면 공분산 행렬이 거의 확실히 singular.
         var qualityReport = adapter.DataQuality;
@@ -45,7 +47,8 @@ public class OutlierAnalyzer : IAnalyzer<OutlierReport>
                 Scores = ifResult.Scores,
                 Anomalies = ifResult.Anomalies.Select(b => b != 0).ToArray(),
                 AnomalyCount = ifResult.AnomalyCount,
-                Threshold = ifResult.Threshold
+                Threshold = ifResult.Threshold,
+                Contamination = options.OutlierContamination
             };
         });
 
@@ -104,6 +107,7 @@ public class OutlierAnalyzer : IAnalyzer<OutlierReport>
             Lof = lofReport,
             Mahalanobis = mahReport,
             Univariate = univariate,
+            Imputation = imputation,
             TotalRows = nRows,
             OutlierCount = outlierCount,
             OutlierPercentage = nRows > 0 ? (double)outlierCount / nRows * 100 : 0
