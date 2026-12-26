@@ -8,6 +8,8 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-27
+
 ### Added
 
 - **Parquet, JSON Lines, SVMlight and every workbook extension load** (`.parquet`, `.jsonl`, `.ndjson`, `.svm`, `.xlsm`, `.xltx`, …). The list
