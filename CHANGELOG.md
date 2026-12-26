@@ -17,7 +17,7 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 ### Changed
 
 - Requires FilePrepper 0.18.
-- Requires UAnalytics 0.32 (the side of a CUSUM or EWMA signal); nothing DataLens uses changed.
+- Requires UAnalytics 0.33 (Kaplan-Meier survival, overdispersion in short-run charts); nothing DataLens uses changed.
 - Requires UInsight 0.44.0. Permutation importance is scored with a ridge regression whose penalty is chosen by generalized
   cross-validation, so its values differ from before; it is still withheld when the numeric features nearly determine one another.
 - `AnalysisOptions.DbscanRowThreshold` is 500,000 rows by default (was 50,000): a table between the two now gets a DBSCAN report. UInsight
