@@ -226,9 +226,13 @@ var outliers = analysis.Outliers!;
 Console.WriteLine($"Outliers: {outliers.OutlierCount} rows ({outliers.OutlierPercentage:F1}%)");
 if (outliers.IsolationForest is { } iso)
 {
-    Console.WriteLine($"  IsolationForest: {iso.AnomalyCount} anomalies (threshold={iso.Threshold:F3})");
+    Console.WriteLine($"  IsolationForest: the {iso.AnomalyCount} highest-scoring rows ({iso.Contamination:P0} by setting), score > {iso.Threshold:F3}");
 }
 ```
+
+Isolation Forest ranks the rows; it does not decide how many are anomalous. `AnomalyCount` is the share asked for in
+`AnalysisOptions.OutlierContamination` (10% by default), so a table without a single outlier has the same count — read `Scores` for how far a row
+stands apart. `OutlierCount` counts the rows that at least two of the three methods mark.
 
 ### 7. Distribution Analysis
 
@@ -334,6 +338,33 @@ Console.WriteLine($"KPSS rejects stationarity at 5%: {tests.Kpss.Levels[2].Rejec
   `aroundTrend: true`, a linear trend. The two nulls are opposite on purpose: when
   KPSS rejects and ADF does not, the usual next step is to difference once and test
   again — a choice that stays with the caller. At least 10 observations.
+
+## Missing Values
+
+A numeric cell is missing when it is empty, is not a number, or reads `NaN`. What happens to it depends on what the analysis needs:
+
+| Analysis | A missing value |
+|---|---|
+| Descriptive statistics, distribution, univariate outliers | is left out of its column |
+| Regression, `Features.Univariate`, categorical feature scores | leaves its row out of that pair of columns |
+| Correlation, multivariate changepoints | leaves its row out for every column |
+| Changepoints of one column | is left out; positions are still rows of the table |
+| Outliers (Isolation Forest, LOF, Mahalanobis), clusters, PCA | is filled with the column's median |
+| `Features.Importance`, `Anova`, `MutualInfo`, `Permutation` | is filled with the column's median; a row without the target is left out |
+
+Filling keeps every row, and it also makes a column look less spread out and less correlated than it is. The four reports that fill say so in
+`Imputation` (null when nothing was filled): the number of cells, and for each column how many, what share and with which value. A column filled
+in more than 5% of its rows also raises a `MissingValuesImputed` warning for that analysis.
+
+```csharp
+if (analysis.Clusters!.Imputation is { } filled)
+{
+    foreach (var column in filled.Columns)
+    {
+        Console.WriteLine($"{column.Name}: {column.Filled} cells ({column.Share:P1}) filled with {column.Value}");
+    }
+}
+```
 
 ## Output
 

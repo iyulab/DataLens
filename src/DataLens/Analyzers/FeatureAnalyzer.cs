@@ -23,7 +23,7 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
 
         using var client = new InsightClient();
         // 피처 중요도는 모든 행이 필요 → 결측값 중앙값 대체
-        var matrix = adapter.ToImputedMatrix();
+        var matrix = adapter.ToImputedMatrix(out var imputation);
         if (matrix.GetLength(0) < 3)
             return Task.FromResult(new FeatureReport { TargetColumn = options.TargetColumn, CategoricalMutualInfo = categoricalMi, CategoricalCorrelationRatio = categoricalRatio });
 
@@ -31,12 +31,15 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
         // 타깃이 피처와의 상관 쌍 · 조건수 · 점수 순위에 끼어 «다중공선성» 경고를 타깃-피처 관계가 일으키고
         // 타깃 자신이 순위에 오른다. 타깃을 뺀 뒤 피처가 둘 미만이면 이 구조 진단은 말할 것이 없다.
         var structuralCols = numericCols.Where(c => c != options.TargetColumn).ToList();
+        var structuralMatrix = matrix;
+        if (structuralCols.Count != numericCols.Count)
+            structuralMatrix = adapter.ToImputedMatrix(out imputation, structuralCols.ToArray());
+        imputation?.Warn("Features", warnings);
         FeatureImportanceSummary? importance = null;
         if (structuralCols.Count >= 2)
         {
             try
             {
-                var structuralMatrix = structuralCols.Count == numericCols.Count ? matrix : adapter.ToImputedMatrix(structuralCols.ToArray());
                 var fiResult = client.FeatureImportance(structuralMatrix);
                 var scores = new List<FeatureScore>();
                 for (int i = 0; i < fiResult.Scores.Length && i < structuralCols.Count; i++)
@@ -154,7 +157,7 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
                         // 타깃이 비어 있는 행은 행렬에서도 뺀다(타깃 배열과 행 정합).
                         var rawTarget = adapter.ToArray(targetCol);
                         var present = rawTarget.Select(v => !double.IsNaN(v)).ToArray();
-                        var featureMatrix = KeepRows(adapter.ToImputedMatrix(featureCols.ToArray()), present);
+                        var featureMatrix = KeepRows(structuralMatrix, present);
                         var targetArray = rawTarget.Where(v => !double.IsNaN(v)).ToArray();
                         var permResult = client.PermutationImportance(featureMatrix, targetArray);
                         var permFeatures = new List<PermutationFeatureResult>();
@@ -192,7 +195,8 @@ public class FeatureAnalyzer : IAnalyzer<FeatureReport>
             PermutationWithheld = permutationWithheld,
             Univariate = univariate,
             CategoricalMutualInfo = categoricalMi,
-            CategoricalCorrelationRatio = categoricalRatio
+            CategoricalCorrelationRatio = categoricalRatio,
+            Imputation = imputation
         });
     }
 

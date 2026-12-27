@@ -13,11 +13,12 @@ public class PcaAnalyzer : IAnalyzer<PcaReport>
     {
         // PCA는 스케일에 민감 → 결측값 대체 + Z-Score 정규화.
         // ToScaledMatrix 가 이미 표준화하므로 UInsight 측 autoScale=false 로 이중 표준화 회피.
-        var matrix = adapter.ToScaledMatrix();
+        var matrix = adapter.ToScaledMatrix(out var imputation);
         int nRows = matrix.GetLength(0);
         int nCols = matrix.GetLength(1);
         if (nRows < 3 || nCols < 2)
             return Task.FromResult(new PcaReport());
+        imputation?.Warn("Pca", warnings);
 
         using var client = new InsightClient();
 
@@ -47,7 +48,8 @@ public class PcaAnalyzer : IAnalyzer<PcaReport>
             CumulativeVariance = cumulative,
             TotalExplainedVariance = total,
             Loadings = result.Loadings,
-            Scores = result.Scores
+            Scores = result.Scores,
+            Imputation = imputation
         });
     }
 }

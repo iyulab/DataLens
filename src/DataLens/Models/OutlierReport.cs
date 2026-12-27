@@ -12,17 +12,34 @@ public class OutlierReport
     /// </summary>
     public UnivariateOutlierReport? Univariate { get; init; }
 
+    /// <summary>분석 전에 중앙값으로 채운 결측. 채운 칸이 없으면 null.</summary>
+    public ImputationReport? Imputation { get; init; }
+
     public int TotalRows { get; init; }
     public int OutlierCount { get; init; }
     public double OutlierPercentage { get; init; }
 }
 
+/// <summary>
+/// Isolation Forest 결과. 행의 순서를 매기는 분석이다 — <see cref="Scores"/> 가 답이고, <see cref="Anomalies"/> 는 점수가 가장 높은
+/// <see cref="Contamination"/> 몫의 행에 붙인 표시다.
+/// </summary>
 public class IsolationForestReport
 {
+    /// <summary>행마다의 이상 점수(0..1). 높을수록 다른 행과 떨어져 있다.</summary>
     public double[] Scores { get; init; } = [];
+
+    /// <summary>점수가 가장 높은 <see cref="Contamination"/> 몫에 든 행.</summary>
     public bool[] Anomalies { get; init; } = [];
+
+    /// <summary>표시한 행의 수. 설정한 몫이 정하는 수이지 찾아낸 이상의 양이 아니다 — 이상이 없는 표에서도 같은 수가 나온다.</summary>
     public uint AnomalyCount { get; init; }
+
+    /// <summary>표시한 행과 나머지를 가른 점수.</summary>
     public double Threshold { get; init; }
+
+    /// <summary>이상으로 표시하도록 설정한 행의 몫(<see cref="AnalysisOptions.OutlierContamination"/>).</summary>
+    public double Contamination { get; init; }
 }
 
 public class LofReport

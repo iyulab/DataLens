@@ -32,7 +32,8 @@ public class AnalysisOptions
     public CorrelationMethod CorrelationMethod { get; set; } = CorrelationMethod.Pearson;
 
     /// <summary>
-    /// 이상치 탐지 오염 비율 (IsolationForest 파라미터).
+    /// IsolationForest 가 이상으로 표시할 행의 몫. 점수가 높은 순서로 이 몫만큼 표시하므로 표시된 수는 발견한 양이 아니라 이 설정이다.
+    /// 이상의 몫을 짐작할 수 있으면 그 값으로 바꾼다.
     /// </summary>
     public double OutlierContamination { get; set; } = 0.1;
 

@@ -18,6 +18,9 @@ public class ClusterReport
     /// 값이 클수록 해당 K 에서 클러스터 분리가 균일 분포 대비 양호함을 의미. <c>null</c> 이면 미산출.
     /// </summary>
     public double[]? GapValues { get; init; }
+
+    /// <summary>분석 전에 중앙값으로 채운 결측. 채운 칸이 없으면 null.</summary>
+    public ImputationReport? Imputation { get; init; }
 }
 
 public class KMeansReport

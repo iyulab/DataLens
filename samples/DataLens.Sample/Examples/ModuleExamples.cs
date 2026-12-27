@@ -70,7 +70,7 @@ internal static class ModuleExamples
         Console.WriteLine($"Outliers: {outliers.OutlierCount} rows ({outliers.OutlierPercentage:F1}%)");
         if (outliers.IsolationForest is { } iso)
         {
-            Console.WriteLine($"  IsolationForest: {iso.AnomalyCount} anomalies (threshold={iso.Threshold:F3})");
+            Console.WriteLine($"  IsolationForest: the {iso.AnomalyCount} highest-scoring rows ({iso.Contamination:P0} by setting), score > {iso.Threshold:F3}");
         }
     }
 

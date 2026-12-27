@@ -12,9 +12,10 @@ public class ClusterAnalyzer : IAnalyzer<ClusterReport>
         ICollection<AnalysisWarning>? warnings = null)
     {
         // 클러스터링은 스케일에 민감 → 결측값 대체 + Z-Score 정규화
-        var matrix = adapter.ToScaledMatrix();
+        var matrix = adapter.ToScaledMatrix(out var imputation);
         if (matrix.GetLength(0) < 3 || matrix.GetLength(1) < 1)
             return Task.FromResult(new ClusterReport());
+        imputation?.Warn("Clustering", warnings);
 
         using var client = new InsightClient();
 
@@ -169,7 +170,8 @@ public class ClusterAnalyzer : IAnalyzer<ClusterReport>
             KMeans = kmeansReport,
             Dbscan = dbscanReport,
             Hierarchical = hierarchicalReport,
-            Hdbscan = hdbscanReport
+            Hdbscan = hdbscanReport,
+            Imputation = imputation
         });
     }
 

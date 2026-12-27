@@ -32,4 +32,7 @@ public class PcaReport
     /// 행 i 는 입력 샘플 i 의 PC 좌표. PC1×PC2 산점도, biplot, 클러스터 색칠 시각화에 사용.
     /// </summary>
     public double[][] Scores { get; init; } = [];
+
+    /// <summary>분석 전에 중앙값으로 채운 결측. 채운 칸이 없으면 null.</summary>
+    public ImputationReport? Imputation { get; init; }
 }
