@@ -149,9 +149,10 @@ public class AnalysisOptions
     public double ChangepointPenalty { get; set; } = 0.0;
 
     /// <summary>
-    /// PELT 최소 세그먼트 길이 (>= 2).
+    /// PELT 최소 세그먼트 길이 (>= 2). <c>null</c>(기본) 이면 비용마다 엔진의 기본값이다 — <see cref="DataLens.ChangepointCost.L2"/> 2,
+    /// <see cref="DataLens.ChangepointCost.Normal"/> 5. 두세 값의 분산은 우연히 0 에 가까워져, 짧은 구간을 허용하면 분산 변화로 읽힌다.
     /// </summary>
-    public uint ChangepointMinSegmentLength { get; set; } = 2;
+    public uint? ChangepointMinSegmentLength { get; set; }
 
     /// <summary>
     /// 분석 대상 컬럼 allowlist (DataFrame 적재 후 단계).

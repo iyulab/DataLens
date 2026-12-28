@@ -18,8 +18,12 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ### Changed
 
-- Requires UInsight 0.45.0 and UAnalytics 0.34.0. UAnalytics corrects results of Weibull fits, change points with a BIC penalty and the
-  signed-rank test with ties.
+- Requires UInsight 0.45.0 and UAnalytics 0.34.0.
+- **Changepoints are reported less readily** with the automatic penalty (`ChangepointPenalty = 0`), which now counts the place of a change as a
+  parameter. Of 500 values of noise in which nothing changes, 4% of the series are said to change with `ChangepointCost.L2`; it was 77%. Weak changes found before may
+  no longer be found. A penalty given as a number is taken as before.
+- `AnalysisOptions.ChangepointMinSegmentLength` is a `uint?`, `null` by default: the shortest segment is then 2 values with `ChangepointCost.L2` and
+  5 with `Normal`. It was 2 with both, and with `Normal` two values close together by chance were taken for a change of variance.
 
 ### Fixed
 

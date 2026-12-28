@@ -36,7 +36,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
             try
             {
                 var data = adapter.ToCleanArray(col, out var sourceRows);
-                if (data.Length < options.ChangepointMinSegmentLength * 2)
+                if (data.Length < ShortestSegment(options) * 2)
                 {
                     // 최소 2개 세그먼트 분량의 데이터가 필요
                     continue;
@@ -45,7 +45,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
                 var peltResult = client.DetectChangepoints(
                     data,
                     penalty: Penalty(options),
-                    minSegmentLen: checked((int)options.ChangepointMinSegmentLength),
+                    minSegmentLen: checked((int?)options.ChangepointMinSegmentLength),
                     cost: ToPeltCost(options.ChangepointCost));
 
                 var segments = BuildSegmentSummaries(data, peltResult.Changepoints, sourceRows, adapter.RowCount);
@@ -77,7 +77,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
             {
                 var matrix = adapter.ToCleanMatrix(out var sourceRows);
                 int nRows = matrix.GetLength(0);
-                if (nRows >= options.ChangepointMinSegmentLength * 2)
+                if (nRows >= ShortestSegment(options) * 2)
                 {
                     // One signal per column: the engine takes channels, not rows.
                     int nCols = matrix.GetLength(1);
@@ -91,7 +91,7 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
                     var multiResult = client.DetectChangepointsMulti(
                         signals,
                         penalty: Penalty(options),
-                        minSegmentLen: checked((int)options.ChangepointMinSegmentLength),
+                        minSegmentLen: checked((int?)options.ChangepointMinSegmentLength),
                         cost: ToPeltCost(options.ChangepointCost));
 
                     multivariate = new MultivariateChangepointResult
@@ -120,6 +120,8 @@ public class ChangepointAnalyzer : IAnalyzer<ChangepointReport>
     // 0 is this library's way of asking for BIC; the engine asks for it with no penalty at all.
     private static double? Penalty(AnalysisOptions options) =>
         options.ChangepointPenalty == 0.0 ? null : options.ChangepointPenalty;
+
+    private static uint ShortestSegment(AnalysisOptions options) => options.ChangepointMinSegmentLength ?? 2;
 
     /// <summary>엔진이 답한 위치(결측을 뺀 배열의 것)를 표의 행 번호로.</summary>
     private static uint[] SourceRows(IReadOnlyList<int> changepoints, int[] sourceRows) =>
