@@ -8,6 +8,8 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-29
+
 ### Added
 
 - **The analyses that fill missing values say so.** `Outliers`, `Clusters`, `Pca` and `Features` carry `Imputation`: how many cells were filled
