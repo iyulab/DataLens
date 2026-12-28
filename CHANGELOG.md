@@ -8,6 +8,16 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires UInsight 0.46.0.
+
+### Fixed
+
+- `KsPValue` of the distribution report is the p-value of the Lilliefors test, which fits the mean and the standard deviation to the column as the
+  test does. The former one hardly ever rejected: 5% of normal columns should fall below 0.05, and none did. Non-normal columns were passed too
+  often. `KsStatistic` is the same; `IsNormal` can change.
+
 ## [0.30.0] - 2026-12-29
 
 ### Added
