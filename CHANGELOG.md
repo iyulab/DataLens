@@ -16,6 +16,18 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 - `IsolationForestReport.Contamination`, the share of rows marked. `AnomalyCount` follows from it and is not a finding; the README, the sample
   and the command line now say so.
 
+### Changed
+
+- Requires UInsight 0.45.0 and UAnalytics 0.34.0. UAnalytics corrects results of Weibull fits, change points with a BIC penalty and the
+  signed-rank test with ties.
+
+### Fixed
+
+- **The marks of the outlier detectors stand at the right rows.** `IsolationForest.Anomalies`, `Lof.Anomalies` and `Mahalanobis.Anomalies` were
+  `true` at other rows than the ones whose score is past the threshold, and `OutlierCount` and `OutlierPercentage`, counted from them, were wrong
+  too. Scores, distances, thresholds and the count of each detector were right.
+- `ClusterReport.GapValues[k - 2]` is the gap of `k` clusters, as documented. The array held cluster numbers in between and lacked the later gaps.
+
 ## [0.29.0] - 2026-12-27
 
 ### Added
