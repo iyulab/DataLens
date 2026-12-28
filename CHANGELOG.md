@@ -8,6 +8,8 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-29
+
 ### Changed
 
 - Requires UInsight 0.46.0.
