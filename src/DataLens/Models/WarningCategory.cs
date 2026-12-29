@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DataLens.Models;
 
 /// <summary>
@@ -8,6 +10,7 @@ namespace DataLens.Models;
 /// <see cref="UpstreamError"/> 로 분류하고 원본 카테고리는 <see cref="AnalysisWarning.UpstreamCategory"/> 에 보존한다.
 /// 데이터 품질 / 입력 부적합 / 계산 정의 불가 등은 DataLens 가 자체 emit 하는 카테고리.
 /// </remarks>
+[JsonConverter(typeof(JsonStringEnumConverter<WarningCategory>))]
 public enum WarningCategory
 {
     /// <summary>UInsight 등 외부 라이브러리에서 throw 된 예외. <see cref="AnalysisWarning.UpstreamCategory"/> 참조.</summary>
@@ -51,6 +54,9 @@ public enum WarningCategory
 
     /// <summary>크기가 비용 보호 임계(작업량 <c>PairwiseWorkThreshold</c> · 행 수 <c>ChangepointRowThreshold</c> · <c>HdbscanRowThreshold</c> · <c>DbscanRowThreshold</c> · <c>HierarchicalRowThreshold</c>)를 넘어 시간이 행 수보다 빠르게 느는 분석을 건너뜀 — 또는 <c>GapStatisticMaxRows</c> 를 넘어 일부 행만으로 줄여 계산함. 임계를 0 으로 두면 항상 실행.</summary>
     SkippedForSize,
+
+    /// <summary>gap statistic 이 K=1 을 골랐음 — 나누지 않은 것보다 나은 무리 수가 탐색 범위에 없다. 무리의 크기 · 라벨은 한 무리의 것이다.</summary>
+    NoClusterStructure,
 
     /// <summary>그 외 일반 예외 (UInsight 외부 원인). 디버깅 단서로만 사용.</summary>
     ComputationFailed,

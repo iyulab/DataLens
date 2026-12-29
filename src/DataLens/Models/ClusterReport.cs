@@ -8,13 +8,14 @@ public class ClusterReport
     public HdbscanReport? Hdbscan { get; init; }
 
     /// <summary>
-    /// Gap statistic 으로 추정한 최적 K. <c>null</c> 이면 GapStatistic 호출 실패 (기본 K=3 으로 fallback).
+    /// Gap statistic 으로 추정한 최적 K. <c>1</c> 은 «뚜렷한 무리가 없다» 이고 <see cref="WarningCategory.NoClusterStructure"/> 경고가 함께 온다.
+    /// <c>null</c> 이면 GapStatistic 호출 실패 — K-Means · Hierarchical 은 K=3 으로 계산되고, 그 3 은 자료에서 나온 수가 아니다.
     /// </summary>
     public uint? OptimalK { get; init; }
 
     /// <summary>
-    /// Gap statistic 값 (Tibshirani 2001) — K=2..<see cref="AnalysisOptions.MaxClusters"/> 에 대응.
-    /// 인덱스 매핑: <c>GapValues[k - 2]</c> = K=k 의 gap. 길이 = <c>MaxClusters - 1</c>.
+    /// Gap statistic 값 (Tibshirani 2001) — K=1..<see cref="AnalysisOptions.MaxClusters"/> 에 대응.
+    /// 인덱스 매핑: <c>GapValues[k - 1]</c> = K=k 의 gap. 길이 = <c>MaxClusters</c>(계산에 쓴 행이 그보다 적으면 행 수).
     /// 값이 클수록 해당 K 에서 클러스터 분리가 균일 분포 대비 양호함을 의미. <c>null</c> 이면 미산출.
     /// </summary>
     public double[]? GapValues { get; init; }
@@ -42,7 +43,7 @@ public class KMeansReport
     /// <item>&lt; 0.25: 클러스터 구조 불명확</item>
     /// </list>
     /// WCSS 와 달리 K 비교에 사용 가능 (K 단조 감소 아님). singleton/단일 클러스터 점은 평균에서 제외.
-    /// <c>null</c> 이면 <see cref="AnalysisOptions.ComputeSilhouette"/> 가 false 이거나 호출 실패.
+    /// <c>null</c> 이면 <see cref="AnalysisOptions.ComputeSilhouette"/> 가 false 이거나, 한 무리(K=1)라 정의되지 않거나, 호출 실패.
     /// </summary>
     public double? SilhouetteAvg { get; init; }
 

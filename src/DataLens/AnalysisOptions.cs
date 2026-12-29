@@ -53,7 +53,7 @@ public class AnalysisOptions
     public double PcaVarianceThreshold { get; set; } = 0.95;
 
     /// <summary>
-    /// 클러스터링 최대 K (GapStatistic 탐색 범위).
+    /// 클러스터링 최대 K — gap statistic 이 1..MaxClusters 를 견준다.
     /// </summary>
     public uint MaxClusters { get; set; } = 10;
 

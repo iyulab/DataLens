@@ -8,6 +8,19 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking for readers of the JSON: enumerations are written by name.** The shape of a distribution, the method of a correlation and of a
+  univariate outlier test, and the category of a warning were numbers (`"shape": 2`), which only the C# types could read and which would have
+  changed meaning with the order of the members. They are `"RightSkewed"`, `"Pearson"`, `"SkippedForSize"` now.
+- **Breaking: the Gap statistic starts at K=1**, so a table without groups gets `OptimalK` 1 and a `NoClusterStructure` warning. It started at 2 and
+  found two or three groups in random noise. `GapValues[k - 1]` is now the gap of `k` clusters (it was `GapValues[k - 2]`), and K-Means and
+  Hierarchical keep every row in one cluster when K is 1.
+
+### Fixed
+
+- `OptimalK` is null when the Gap statistic could not run, as documented. It was 3, the default the other methods go on with.
+
 ## [0.30.1] - 2026-12-29
 
 ### Changed

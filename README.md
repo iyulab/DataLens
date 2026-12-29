@@ -217,6 +217,10 @@ if (clusters.KMeans is { } km)
 }
 ```
 
+The Gap statistic compares every K from 1 to `MaxClusters`. `OptimalK` of 1 means the table has no clear groups: K-Means and Hierarchical then
+keep every row in one cluster, and a `NoClusterStructure` warning says so. `GapValues[k - 1]` is the gap of `k` clusters. `OptimalK` is null when
+the Gap statistic could not run; the two then use K=3, which is a default and not a finding.
+
 ### 6. Outlier Detection
 
 Isolation Forest, LOF, and Mahalanobis distance.
@@ -379,6 +383,8 @@ await analysis.ToJsonAsync("results.json");
 // Section-scoped JSON
 var corrJson = analysis.ToJson(Section.Correlation);
 ```
+
+Enumerations are written by name (`"shape": "NormalLike"`, `"method": "Pearson"`, `"category": "SkippedForSize"`).
 
 `Section` members: `Profile`, `Descriptive`, `Correlation`, `Regression`,
 `Clusters`, `Outliers`, `Distribution`, `Features`, `Pca`, `Changepoints`.

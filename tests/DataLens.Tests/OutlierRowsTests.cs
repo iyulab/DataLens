@@ -58,11 +58,11 @@ public class OutlierRowsTests
 
         var report = await new ClusterAnalyzer().AnalyzeAsync(table, new AnalysisOptions { MaxClusters = 6 });
 
-        // GapValues[k - 2] is the gap of k clusters. It jumps at the three that are there and barely moves after them.
+        // GapValues[k - 1] is the gap of k clusters. It jumps at the three that are there and barely moves after them.
         var gaps = report.GapValues!;
-        Assert.Equal(5, gaps.Length);
-        var jump = gaps[1] - gaps[0];
+        Assert.Equal(6, gaps.Length);
+        var jump = gaps[2] - gaps[1];
         Assert.True(jump > 1, string.Join(" ", gaps));
-        Assert.All(gaps[2..], g => Assert.True(Math.Abs(g - gaps[1]) < jump / 2, string.Join(" ", gaps)));
+        Assert.All(gaps[3..], g => Assert.True(Math.Abs(g - gaps[2]) < jump / 2, string.Join(" ", gaps)));
     }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DataLens.Models;
 
 public class DistributionReport
@@ -35,6 +37,7 @@ public class ColumnDistribution
 /// <summary>
 /// 컬럼 분포 형태 라벨. 정규성 검정 + 왜도 + (excess) 첨도 종합 판정.
 /// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DistributionShape>))]
 public enum DistributionShape
 {
     /// <summary>샘플 부족 또는 검정 실패 — 라벨 미부여.</summary>

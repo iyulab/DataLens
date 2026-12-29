@@ -15,13 +15,13 @@ namespace DataLens.Tests;
 /// </summary>
 public class PairwiseWorkGuardTests
 {
-    private static DataAdapter Adapter(int rows, int columns)
+    private static DataAdapter Adapter(int rows, int columns, int groups = 1)
     {
         var rng = new Random(13);
         var data = Enumerable.Range(0, rows)
-            .Select(_ => Enumerable.Range(0, columns).ToDictionary(
+            .Select(r => Enumerable.Range(0, columns).ToDictionary(
                 c => $"C{c}",
-                _ => (rng.NextDouble() * 10).ToString("R", System.Globalization.CultureInfo.InvariantCulture)))
+                _ => (rng.NextDouble() * 10 + r % groups * 100).ToString("R", System.Globalization.CultureInfo.InvariantCulture)))
             .ToList();
         return new DataAdapter(DataPipeline.FromData(data).ToDataFrame());
     }
@@ -98,7 +98,8 @@ public class PairwiseWorkGuardTests
     {
         var warnings = new List<AnalysisWarning>();
 
-        var report = await new ClusterAnalyzer().AnalyzeAsync(Adapter(200, 20), new AnalysisOptions { PairwiseWorkThreshold = 500_000 }, warnings);
+        // Two groups: the silhouette is defined from two clusters up.
+        var report = await new ClusterAnalyzer().AnalyzeAsync(Adapter(200, 20, groups: 2), new AnalysisOptions { PairwiseWorkThreshold = 500_000 }, warnings);
 
         Assert.Null(report.Dbscan);
         Assert.Null(report.Hdbscan);

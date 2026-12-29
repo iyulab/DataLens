@@ -1,8 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace DataLens.Models;
 
 /// <summary>
 /// 단변량 outlier 검출 방법.
 /// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<UnivariateOutlierMethod>))]
 public enum UnivariateOutlierMethod
 {
     /// <summary>Tukey IQR fence (Q1 - k·IQR ~ Q3 + k·IQR). 정규성 가정 없음, robust.</summary>

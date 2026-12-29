@@ -282,7 +282,9 @@ internal static class AnalysisPresenter
         RenderImputation(report.Imputation);
 
         if (report.OptimalK.HasValue)
-            AnsiConsole.MarkupLine($"  Optimal K (Gap Statistic): [bold]{report.OptimalK}[/]");
+            AnsiConsole.MarkupLine($"  Optimal K (Gap Statistic): [bold]{report.OptimalK}[/]{(report.OptimalK == 1 ? " - no clear groups; every row is in one" : "")}");
+        else if (report.KMeans is not null)
+            AnsiConsole.MarkupLine($"  [yellow]The gap statistic did not run; K={report.KMeans.K} is a default, not read from the data[/]");
 
         if (report.KMeans is not null)
         {

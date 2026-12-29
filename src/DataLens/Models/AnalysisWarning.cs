@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using UAnalytics;
 using UInsight;
 
@@ -17,7 +18,7 @@ public record AnalysisWarning(
     WarningCategory Category,
     string Message,
     IReadOnlyList<string>? AffectedColumns = null,
-    InsightErrorCategory? UpstreamCategory = null,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<InsightErrorCategory>))] InsightErrorCategory? UpstreamCategory = null,
     string? UpstreamCode = null
 )
 {

@@ -51,6 +51,42 @@ public class ClusterAnalyzerTests
         Assert.NotEqual(single.MergeDistances, report.Hierarchical.MergeDistances);
     }
 
+    /// Noise has no groups to find, and the report says so instead of naming the least bad K from 2 up.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task ATableWithoutGroups_GetsOneClusterAndAWarning(int seed)
+    {
+        var rng = new Random(seed);
+        var rows = Enumerable.Range(0, 300)
+            .Select(_ => Enumerable.Range(0, 3).ToDictionary(c => $"c{c}", _ => rng.NextDouble().ToString("R")))
+            .ToList();
+        var warnings = new List<DataLens.Models.AnalysisWarning>();
+
+        var report = await new ClusterAnalyzer().AnalyzeAsync(
+            new DataAdapter(DataPipeline.FromData(rows).ToDataFrame()), new AnalysisOptions(), warnings);
+
+        Assert.Equal(1u, report.OptimalK);
+        Assert.Equal(10, report.GapValues!.Length);
+        Assert.Equal(300, Assert.Single(report.KMeans!.ClusterSizes).Size);
+        Assert.Null(report.KMeans.SilhouetteAvg);
+        Assert.Equal(1u, report.Hierarchical!.NClusters);
+        Assert.Single(warnings, w => w.Category == DataLens.Models.WarningCategory.NoClusterStructure);
+    }
+
+    [Fact]
+    public async Task ATableWithGroups_IsNotSaidToHaveNone()
+    {
+        var warnings = new List<DataLens.Models.AnalysisWarning>();
+
+        var report = await new ClusterAnalyzer().AnalyzeAsync(
+            new DataAdapter(DataPipeline.FromData(MakeThreeClusters(rows: 90)).ToDataFrame()), new AnalysisOptions(), warnings);
+
+        Assert.Equal(3u, report.OptimalK);
+        Assert.DoesNotContain(warnings, w => w.Category == DataLens.Models.WarningCategory.NoClusterStructure);
+    }
+
     /// A clustering step that fails is reported, not swallowed: the analyzer
     /// carries on with its fallback and a warning names the step.
     [Fact]
@@ -60,13 +96,14 @@ public class ClusterAnalyzerTests
         var warnings = new List<DataLens.Models.AnalysisWarning>();
         var report = await new ClusterAnalyzer().AnalyzeAsync(
             new DataAdapter(df),
-            // k range [2, 1] is empty: the gap statistic is refused and the
+            // k range [1, 0] is empty: the gap statistic is refused and the
             // analyzer falls back to K = 3.
-            new AnalysisOptions { MaxClusters = 1 },
+            new AnalysisOptions { MaxClusters = 0 },
             warnings);
 
         Assert.NotNull(report.KMeans);
         Assert.Equal(3u, report.KMeans!.K);
+        Assert.Null(report.OptimalK);
         var w = Assert.Single(warnings, w => w.Analyzer == "GapStatistic");
         Assert.Equal(DataLens.Models.WarningCategory.UpstreamError, w.Category);
         Assert.False(string.IsNullOrWhiteSpace(w.Message));

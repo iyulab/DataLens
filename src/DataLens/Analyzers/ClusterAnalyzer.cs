@@ -20,23 +20,31 @@ public class ClusterAnalyzer : IAnalyzer<ClusterReport>
         using var client = new InsightClient();
 
         // GapStatistic으로 최적 K 탐색
-        uint optimalK = 3;
+        uint? optimalK = null;
         double[]? gapValues = null;
         try
         {
+            // 탐색은 K=1 부터 — «나누지 않는 것» 과 견줘야 무리가 없는 자료에 «없다» 고 답할 수 있다.
             // 탐색 상한은 MaxClusters 이되 행 수를 넘지 않는다 — UInsight 0.26 부터
             // 행 수보다 큰 k_max 는 조정되지 않고 거절된다.
             var gapMatrix = SampleRows("GapStatistic", matrix, options.GapStatisticMaxRows, warnings);
             uint kMax = Math.Min(options.MaxClusters, (uint)gapMatrix.GetLength(0));
-            var gap = client.GapStatistic(gapMatrix, 2, kMax);
+            var gap = client.GapStatistic(gapMatrix, 1, kMax);
             optimalK = gap.BestK;
             gapValues = gap.GapValues;
+            if (gap.BestK == 1 && kMax > 1)
+                warnings?.Add(new AnalysisWarning(
+                    Analyzer: "Clustering",
+                    Category: WarningCategory.NoClusterStructure,
+                    Message: $"뚜렷한 무리가 없음 — gap statistic 이 K=1..{kMax} 에서 1 을 골랐다. K-Means · Hierarchical 은 모든 행을 한 무리로 둔다."));
         }
         catch (Exception ex)
         {
             // GapStatistic 실패 시 기본 K=3 으로 계속한다 — 그 사실을 경고로 남긴다
             warnings?.Add(AnalysisWarning.FromException("GapStatistic", ex));
         }
+
+        uint k = optimalK ?? 3;
 
         // K-Means
         KMeansReport? kmeansReport = null;
@@ -46,8 +54,8 @@ public class ClusterAnalyzer : IAnalyzer<ClusterReport>
             bool useMiniBatch = options.MiniBatchKMeansRowThreshold > 0
                 && (uint)matrix.GetLength(0) >= options.MiniBatchKMeansRowThreshold;
             var kmeans = useMiniBatch
-                ? client.MiniBatchKMeans(matrix, optimalK)
-                : client.KMeans(matrix, optimalK);
+                ? client.MiniBatchKMeans(matrix, k)
+                : client.KMeans(matrix, k);
             var clusterSizes = kmeans.Labels
                 .GroupBy(l => l)
                 .Select(g => new ClusterSummary
@@ -124,7 +132,7 @@ public class ClusterAnalyzer : IAnalyzer<ClusterReport>
         {
             try
             {
-                var hier = client.Hierarchical(matrix, Linkage.Ward, optimalK);
+                var hier = client.Hierarchical(matrix, Linkage.Ward, k);
                 hierarchicalReport = new HierarchicalReport
                 {
                     NClusters = hier.NClusters,
