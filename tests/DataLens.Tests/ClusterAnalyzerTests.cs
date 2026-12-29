@@ -75,6 +75,31 @@ public class ClusterAnalyzerTests
         Assert.Single(warnings, w => w.Category == DataLens.Models.WarningCategory.NoClusterStructure);
     }
 
+    /// Columns that move together are not groups.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task CorrelatedColumns_AreNotGroups(int seed)
+    {
+        var rng = new Random(seed);
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
+        var rows = Enumerable.Range(0, 300)
+            .Select(_ =>
+            {
+                var shared = Normal();
+                return Enumerable.Range(0, 3).ToDictionary(c => $"c{c}", _ => (0.9 * shared + 0.44 * Normal()).ToString("R"));
+            })
+            .ToList();
+        var warnings = new List<DataLens.Models.AnalysisWarning>();
+
+        var report = await new ClusterAnalyzer().AnalyzeAsync(
+            new DataAdapter(DataPipeline.FromData(rows).ToDataFrame()), new AnalysisOptions(), warnings);
+
+        Assert.Equal(1u, report.OptimalK);
+        Assert.Single(warnings, w => w.Category == DataLens.Models.WarningCategory.NoClusterStructure);
+    }
+
     [Fact]
     public async Task ATableWithGroups_IsNotSaidToHaveNone()
     {

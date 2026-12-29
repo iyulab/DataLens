@@ -16,6 +16,7 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 - **Breaking: the Gap statistic starts at K=1**, so a table without groups gets `OptimalK` 1 and a `NoClusterStructure` warning. It started at 2 and
   found two or three groups in random noise. `GapValues[k - 1]` is now the gap of `k` clusters (it was `GapValues[k - 2]`), and K-Means and
   Hierarchical keep every row in one cluster when K is 1.
+- Requires UInsight 0.46.1. Its Gap statistic no longer takes correlated columns for groups; the values in `GapValues` change for every table.
 
 ### Fixed
 
