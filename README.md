@@ -294,6 +294,10 @@ var options = new AnalysisOptions
 var analysis = await DataLensEngine.Analyze("timeseries.csv", options);
 ```
 
+PELT takes the rows of a segment to be independent of one another around one level. A series whose neighbouring values go together, or that rises or falls
+slowly, has changepoints found in it though nothing changed, as most readings of a machine do. Look at `TimeSeriesAnalyzer.Autocorrelation` and
+`TimeSeriesAnalyzer.Stationarity` (below) before reading a changepoint as a change.
+
 ### 11. Time-Series Period, Anomaly Scoring, Autocorrelation and Stationarity
 
 Four primitives over an ordered series, called directly rather than through
