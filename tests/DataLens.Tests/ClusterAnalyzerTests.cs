@@ -171,6 +171,29 @@ public class ClusterAnalyzerTests
         Assert.Equal(600u, (uint)report.KMeans.Labels.Length);
     }
 
+    /// Two groups of different density are two clusters, not many small ones among noise.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Hdbscan_FindsGroupsOfDifferentDensity(int seed)
+    {
+        var rng = new Random(seed);
+        double Normal() => Math.Sqrt(-2 * Math.Log(1 - rng.NextDouble())) * Math.Cos(2 * Math.PI * rng.NextDouble());
+        var rows = Enumerable.Range(0, 600)
+            .Select(i => i < 300 ? (Centre: 0.0, Spread: 0.3) : (Centre: 12.0, Spread: 1.5))
+            .Select(g => Enumerable.Range(0, 2).ToDictionary(c => $"c{c}", _ => (g.Centre + g.Spread * Normal()).ToString("R")))
+            .ToList();
+
+        var report = await new ClusterAnalyzer().AnalyzeAsync(
+            new DataAdapter(DataPipeline.FromData(rows).ToDataFrame()), new AnalysisOptions { HdbscanMinClusterSize = 5 });
+
+        var labels = report!.Hdbscan!.Labels;
+        Assert.Equal(2, labels.Where(l => l >= 0).Distinct().Count());
+        Assert.True(labels.Count(l => l < 0) < 60, $"{labels.Count(l => l < 0)} of 600 rows are noise");
+        Assert.Empty(labels.Take(300).Where(l => l >= 0).Intersect(labels.Skip(300).Where(l => l >= 0)));
+    }
+
     [Fact]
     public async Task Clustering_PopulatesHdbscan()
     {
