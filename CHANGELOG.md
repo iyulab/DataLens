@@ -16,10 +16,14 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 - **Breaking: the Gap statistic starts at K=1**, so a table without groups gets `OptimalK` 1 and a `NoClusterStructure` warning. It started at 2 and
   found two or three groups in random noise. `GapValues[k - 1]` is now the gap of `k` clusters (it was `GapValues[k - 2]`), and K-Means and
   Hierarchical keep every row in one cluster when K is 1.
-- Requires UInsight 0.47.0. The local outlier factor of a row beside more than `k` identical rows is finite; it was infinite however near
+- Requires UInsight 0.48.0. The local outlier factor of a row beside more than `k` identical rows is finite; it was infinite however near
   the row was, which put it ahead of every real outlier.
   Its Gap statistic no longer takes correlated columns for groups; the values in `GapValues` change for every table.
   HDBSCAN no longer splits groups of different density into many small clusters and noise; its labels and probabilities change.
+
+- **Breaking:** `UnivariateOutlierDetector` is gone; the report takes the outliers of a column from UInsight, whose
+  `InsightClient.UnivariateOutliers` does the same for an array. `LowerFence`, `UpperFence`, `Center` and `Spread` are null for a column with fewer
+  than three values or a single one repeated (they were 0, or that value). `Spread` of Hampel is the MAD itself, not 1.4826 times it.
 
 ### Fixed
 
@@ -27,6 +31,8 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
   more is enough now. Values written as nines or sevens only are named from one row on when the outermost is as far from the other values as those
   are wide (`9` after 1 to 5, `777` and `999` after 2.3 to 14). On the codebooks of NHANES 2015-2016 the codes named go from 36 % to 87 %, and 96 % of
   the values named are codes (94 % before).
+- Outliers of a single column where half of the values or more are the same: the Tukey and Hampel fences met in one point and every value that
+  differed was an outlier. They are set from the mean absolute deviation there, and `SpreadMeasure` says so.
 - `OptimalK` is null when the Gap statistic could not run, as documented. It was 3, the default the other methods go on with.
 
 ## [0.30.1] - 2026-12-29

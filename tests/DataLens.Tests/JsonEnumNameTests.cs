@@ -18,6 +18,7 @@ public class JsonEnumNameTests
         Assert.Contains(typeof(DistributionShape), enums);
         Assert.Contains(typeof(CorrelationMethod), enums);
         Assert.Contains(typeof(UnivariateOutlierMethod), enums);
+        Assert.Contains(typeof(UnivariateSpreadMeasure), enums);
         Assert.Contains(typeof(WarningCategory), enums);
         Assert.All(enums, type =>
         {

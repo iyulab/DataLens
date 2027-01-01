@@ -9,8 +9,7 @@ namespace DataLens.Analyzers;
 /// so they need no platform math library.
 /// </summary>
 /// <remarks>
-/// These take a plain series rather than a <c>DataAdapter</c>, like
-/// <see cref="UnivariateOutlierDetector"/>: the order of the observations is the input, and a
+/// These take a plain series rather than a <c>DataAdapter</c>: the order of the observations is the input, and a
 /// table adapter has no notion of which column is time.
 /// </remarks>
 public static class TimeSeriesAnalyzer

@@ -156,6 +156,36 @@ public class V0_11_0_FeatureTests
     }
 
     [Fact]
+    public async Task UnivariateOutlier_MostlyEqualValues_OnlyTheFarOneIsAnOutlier()
+    {
+        var counts = new double[30];
+        (counts[3], counts[9]) = (500, 1);
+
+        var report = await UnivariateOf(counts);
+
+        foreach (var result in new[] { report.Tukey["X"], report.Hampel["X"] })
+        {
+            Assert.Equal([3], result.AnomalyIndices);
+            Assert.Equal(UnivariateSpreadMeasure.MeanAbsoluteDeviation, result.SpreadMeasure);
+            Assert.True(result.LowerFence < 0 && result.UpperFence > 1);
+        }
+    }
+
+    [Fact]
+    public async Task UnivariateOutlier_ConstantColumn_HasNoFences()
+    {
+        var report = await UnivariateOf(4, 4, 4, 4, 4);
+
+        foreach (var result in new[] { report.Tukey["X"], report.ThreeSigma["X"], report.Hampel["X"] })
+        {
+            Assert.Null(result.LowerFence);
+            Assert.Null(result.UpperFence);
+            Assert.Null(result.SpreadMeasure);
+            Assert.Empty(result.AnomalyIndices);
+        }
+    }
+
+    [Fact]
     public async Task UnivariateOutlier_ThreeValues_HaveNoOutlier()
     {
         var result = (await UnivariateOf(1, 2, 3)).Tukey["X"];

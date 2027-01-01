@@ -99,7 +99,7 @@ public class OutlierAnalyzer : IAnalyzer<OutlierReport>
 
         // 단변량 (per-column) outlier — 다변량 결과와 직교한 시각으로 보강.
         // 원본 (imputation 전) 컬럼 값을 사용하여 결측 행을 생략한 fence 계산.
-        var univariate = ComputeUnivariateOutliers(adapter);
+        var univariate = ComputeUnivariateOutliers(client, adapter);
 
         return Task.FromResult(new OutlierReport
         {
@@ -114,17 +114,57 @@ public class OutlierAnalyzer : IAnalyzer<OutlierReport>
         });
     }
 
-    private static UnivariateOutlierReport ComputeUnivariateOutliers(DataAdapter adapter)
+    private static UnivariateOutlierReport ComputeUnivariateOutliers(InsightClient client, DataAdapter adapter)
     {
         var report = new UnivariateOutlierReport();
         foreach (var col in adapter.NumericColumns)
         {
-            var values = adapter.ToArray(col); // 결측은 NaN — detector 내부에서 finite-only 필터링
-            report.Tukey[col] = UnivariateOutlierDetector.Tukey(values);
-            report.ThreeSigma[col] = UnivariateOutlierDetector.ThreeSigma(values);
-            report.Hampel[col] = UnivariateOutlierDetector.Hampel(values);
+            var values = adapter.ToArray(col); // 결측은 NaN — 엔진이 건너뛴다
+            report.Tukey[col] = Univariate(client, values, UnivariateOutlierMethod.Tukey, OutlierMethodKind.Iqr);
+            report.ThreeSigma[col] = Univariate(client, values, UnivariateOutlierMethod.ThreeSigma, OutlierMethodKind.ZScore);
+            report.Hampel[col] = Univariate(client, values, UnivariateOutlierMethod.Hampel, OutlierMethodKind.Hampel);
         }
         return report;
+    }
+
+    /// <summary>
+    /// One column by one method. A column with fewer than three values, or whose values are all the
+    /// same, has nothing to measure an outlier on: no fences, no outliers.
+    /// </summary>
+    private static UnivariateOutlierResult Univariate(
+        InsightClient client,
+        double[] values,
+        UnivariateOutlierMethod method,
+        OutlierMethodKind kind)
+    {
+        OutlierResult found;
+        try
+        {
+            found = client.UnivariateOutliers(values, kind);
+        }
+        catch (InsightException ex) when (ex.ErrorCode is "insufficient_data" or "degenerate_data")
+        {
+            return new UnivariateOutlierResult { Method = method };
+        }
+
+        return new UnivariateOutlierResult
+        {
+            Method = method,
+            LowerFence = found.LowerFence,
+            UpperFence = found.UpperFence,
+            Center = found.Center,
+            Spread = found.Spread,
+            SpreadMeasure = found.Scale switch
+            {
+                OutlierScale.Iqr => UnivariateSpreadMeasure.InterquartileRange,
+                OutlierScale.StandardDeviation => UnivariateSpreadMeasure.StandardDeviation,
+                OutlierScale.Mad => UnivariateSpreadMeasure.MedianAbsoluteDeviation,
+                OutlierScale.MeanAbsoluteDeviation => UnivariateSpreadMeasure.MeanAbsoluteDeviation,
+                _ => throw new InvalidOperationException($"unknown outlier scale {found.Scale}"),
+            },
+            AnomalyIndices = [.. found.Indices],
+            AnomalyCount = found.Indices.Length
+        };
     }
 
     /// <summary>
