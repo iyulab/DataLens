@@ -113,48 +113,52 @@ public class V0_11_0_FeatureTests
 
     // ───────────────────── Tier 1-B: 단변량 outlier ─────────────────────
 
-    [Fact]
-    public void UnivariateOutlier_Tukey_DetectsExtremeOutlier()
+    private static async Task<UnivariateOutlierReport> UnivariateOf(params double[] values)
     {
-        var values = new double[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100 }; // 100 = outlier
+        var rows = values.Select(v => new Dictionary<string, string>
+        {
+            ["X"] = v.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        }).ToList();
+        var adapter = new DataAdapter(DataPipeline.FromData(rows).ToDataFrame());
+        return (await new OutlierAnalyzer().AnalyzeAsync(adapter, new AnalysisOptions())).Univariate!;
+    }
 
-        var result = UnivariateOutlierDetector.Tukey(values);
+    [Fact]
+    public async Task UnivariateOutlier_Tukey_DetectsExtremeOutlier()
+    {
+        var result = (await UnivariateOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100)).Tukey["X"];
 
         Assert.Equal(UnivariateOutlierMethod.Tukey, result.Method);
-        Assert.Contains(10, result.AnomalyIndices); // index 10 = value 100
-        Assert.True(result.AnomalyCount >= 1);
-        Assert.True(result.UpperFence < 100);
+        Assert.Equal([10], result.AnomalyIndices);
+        Assert.Equal(1, result.AnomalyCount);
+        Assert.Equal((-4.0, 16.0, 6.0, 5.0), (result.LowerFence, result.UpperFence, result.Center, result.Spread));
     }
 
     [Fact]
-    public void UnivariateOutlier_ThreeSigma_UsesMeanAndStd()
+    public async Task UnivariateOutlier_ThreeSigma_UsesMeanAndStd()
     {
         // 다수의 정상값 + 명확한 outlier — 3σ 가 mean shift 영향을 덜 받게.
-        var values = Enumerable.Range(0, 30).Select(i => (double)i).Concat(new double[] { 500 }).ToArray();
-
-        var result = UnivariateOutlierDetector.ThreeSigma(values);
+        var result = (await UnivariateOf([.. Enumerable.Range(0, 30).Select(i => (double)i), 500])).ThreeSigma["X"];
 
         Assert.Equal(UnivariateOutlierMethod.ThreeSigma, result.Method);
-        Assert.Contains(30, result.AnomalyIndices); // index 30 = value 500
+        Assert.Equal([30], result.AnomalyIndices);
     }
 
     [Fact]
-    public void UnivariateOutlier_Hampel_RobustToOutliers()
+    public async Task UnivariateOutlier_Hampel_RobustToOutliers()
     {
         // 다수 outlier (3σ 가 mean shift 로 일부 놓치는 케이스).
-        var values = new double[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100, 101, 102 };
-
-        var result = UnivariateOutlierDetector.Hampel(values);
+        var result = (await UnivariateOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100, 101, 102)).Hampel["X"];
 
         Assert.Equal(UnivariateOutlierMethod.Hampel, result.Method);
         // Hampel 은 median + MAD 로 robust — 100/101/102 모두 검출.
-        Assert.True(result.AnomalyCount >= 3);
+        Assert.Equal([10, 11, 12], result.AnomalyIndices);
     }
 
     [Fact]
-    public void UnivariateOutlier_InsufficientData_ReturnsEmpty()
+    public async Task UnivariateOutlier_ThreeValues_HaveNoOutlier()
     {
-        var result = UnivariateOutlierDetector.Tukey(new double[] { 1, 2, 3 });
+        var result = (await UnivariateOf(1, 2, 3)).Tukey["X"];
 
         Assert.Empty(result.AnomalyIndices);
         Assert.Equal(0, result.AnomalyCount);
