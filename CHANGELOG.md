@@ -8,6 +8,8 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ## [Unreleased]
 
+## [0.31.0] - 2027-01-01
+
 ### Changed
 
 - **Breaking for readers of the JSON: enumerations are written by name.** The shape of a distribution, the method of a correlation and of a
@@ -20,7 +22,6 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
   the row was, which put it ahead of every real outlier.
   Its Gap statistic no longer takes correlated columns for groups; the values in `GapValues` change for every table.
   HDBSCAN no longer splits groups of different density into many small clusters and noise; its labels and probabilities change.
-
 - **Breaking:** `UnivariateOutlierDetector` is gone; the report takes the outliers of a column from UInsight, whose
   `InsightClient.UnivariateOutliers` does the same for an array. `LowerFence`, `UpperFence`, `Center` and `Spread` are null for a column with fewer
   than three values or a single one repeated (they were 0, or that value). `Spread` of Hampel is the MAD itself, not 1.4826 times it.
