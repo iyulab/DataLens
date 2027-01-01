@@ -23,6 +23,10 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ### Fixed
 
+- `UnknownCodes` left out a common code beside a rare one: `9999` in 128 rows went unnamed because `7777` was in one. One of the two in three rows or
+  more is enough now. Values written as nines or sevens only are named from one row on when the outermost is as far from the other values as those
+  are wide (`9` after 1 to 5, `777` and `999` after 2.3 to 14). On the codebooks of NHANES 2015-2016 the codes named go from 36 % to 87 %, and 96 % of
+  the values named are codes (94 % before).
 - `OptimalK` is null when the Gap statistic could not run, as documented. It was 3, the default the other methods go on with.
 
 ## [0.30.1] - 2026-12-29

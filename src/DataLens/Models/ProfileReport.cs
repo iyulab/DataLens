@@ -22,7 +22,8 @@ public class ColumnProfile
 
     /// <summary>
     /// Numbers of a numeric column that may stand for "unknown" or "not applicable": one value, or two, far from all the others and shared
-    /// by several rows (<c>99</c> on a scale of 1 to 4). Candidates only - one may be a true value. Empty when there are none.
+    /// by several rows (<c>99</c> on a scale of 1 to 4). Candidates only - one may be a true value, and an empty list does
+    /// not mean that the column has no such code.
     /// </summary>
     public List<UnknownCodeCandidate> UnknownCodes { get; init; } = [];
 }

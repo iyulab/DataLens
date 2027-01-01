@@ -157,8 +157,12 @@ foreach (var col in profile.Columns)
 ```
 
 A numeric column's `UnknownCodes` are numbers that may stand for "unknown" or "not applicable": `99` on a scale of 1 to 4, one far-off value that many
-rows share. Each has its rows and the ways the cells write it. They are candidates, as a true value can be as far off: the mean and the extremes of the
-column are given with them in.
+rows share, `7777` and `9999` in a single row each. Each has its rows and the ways the cells write it. They are candidates, as a true value can be as far
+off: the mean and the extremes of the column are given with them in.
+
+An empty list does not mean that a column has no such code. At most two are looked for at each end, and only where they stand apart from the other
+values: `9` after the answers 1 to 6, or a third code such as `6666` below `7777` and `9999`, goes unnamed. Against the codebooks of a health survey
+(NHANES 2015-2016, 667 columns with a code for "refused", "don't know" or the like) the profile names 87 % of the codes, and 96 % of what it names is one.
 
 ### 2. Descriptive Statistics
 

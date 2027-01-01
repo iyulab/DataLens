@@ -28,6 +28,32 @@ public class UnknownCodeScanTests
     }
 
     [Fact]
+    public void ACommonCodeBesideARareOne_IsACandidateWithIt()
+    {
+        Assert.Equal("7777:2;9999:9", Codes([.. Times(50, "60", "70"), .. Times(2, "7777"), .. Times(9, "9999")]));
+        Assert.Equal("-8:1;-5:4", Codes([.. Times(50, "0", "1"), .. Times(4, "-5"), "-8"])); // not by how they are written
+        Assert.Equal("", Codes([.. Times(50, "1", "2", "3"), "500", "600"])); // two rows: two outliers
+    }
+
+    [Fact]
+    public void NinesAndSevens_AreCandidates_FromOneRowOn()
+    {
+        Assert.Equal("9:1", Codes([.. Times(50, "1", "2", "3", "4", "5"), "9"]));
+        Assert.Equal("7:1;9:2", Codes([.. Times(50, "1", "2", "3", "4", "5"), "7", "9", "9"]));
+        Assert.Equal("777:1;999:1", Codes([.. Times(50, "2.3", "7.1", "14"), "777", "999"]));
+        Assert.Equal("-999:1", Codes([.. Times(50, "10.5", "12", "20"), "-999"]));
+    }
+
+    [Fact]
+    public void NinesAndSevens_AmongTheOtherValues_AreNot()
+    {
+        Assert.Equal("", Codes([.. Times(50, "1", "2", "3", "4", "5", "6"), "7"])); // the next step of the scale
+        Assert.Equal("", Codes([.. Times(50, "1", "2", "3", "4", "5", "6"), "9"])); // nearer than the scale is wide
+        Assert.Equal("", Codes([.. Times(50, "0", "40", "600", "902"), "999"]));
+        Assert.Equal("", Codes([.. Times(50, "12", "14"), .. Times(9, "7")])); // the least value, and a true one
+    }
+
+    [Fact]
     public void AValueManyRowsShare_FarFromAColumnOfManyValues_IsACandidate()
     {
         var days = Enumerable.Range(1, 5000).Select(day => (-day).ToString(CultureInfo.InvariantCulture));

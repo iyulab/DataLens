@@ -9,10 +9,16 @@ namespace DataLens.Analyzers;
 /// their rows are all that is held, however many rows there are.
 /// </summary>
 /// <remarks>
-/// A candidate is one value, or the last two, at one end of the column where: the gap to the next value is over
-/// <see cref="FarOff"/> times the range of all the others (once that range, when the value is written as nines only); each is in
-/// at least <see cref="LeastRows"/> rows, which an outlier is not; and together they are in under half of the rows with a number.
-/// It is a candidate only: nothing in the numbers tells a code from a true value that is rare and far off.
+/// Candidates are one value, or the last two, at one end of the column that are together in under half of the rows with a number, by
+/// either of two signs.
+/// <list type="bullet">
+/// <item>Distance: the gap to the next value is over <see cref="FarOff"/> times the range of all the others (once that range, when they
+/// are written as nines only), and one of them is in at least <see cref="LeastRows"/> rows, which an outlier is not. A common code
+/// (9999 "does not know") often lies beyond a rare one (7777 "refused").</item>
+/// <item>Spelling: each is written as nines or sevens only, both with as many digits, the outermost is as far from the next value as the
+/// range of all the others, and there is room for a value between. One row is enough.</item>
+/// </list>
+/// They are candidates only: nothing in the numbers tells a code from a true value that is rare and far off.
 /// </remarks>
 internal sealed class UnknownCodeScan
 {
@@ -89,17 +95,28 @@ internal sealed class UnknownCodeScan
             var found = end.Values.Take(codes).ToList();
             var next = end.Values[codes].Value;
             var range = Math.Abs(next - other.Values[0].Value);
-            var gap = Math.Abs(found[^1].Value - next);
-            var factor = found.All(code => IsNines(code.Value)) ? 1 : FarOff;
 
             // No range: every other row holds one value, and a column of two or three values has no scale to be far from.
-            if (range > 0 && gap > factor * range && found.All(code => code.Count >= LeastRows) && found.Sum(code => code.Count) * 2 < _numbers)
+            if (range > 0 && found.Sum(code => code.Count) * 2 < _numbers && (FarOffAndShared(found, next, range) || Spelled(found, next, range)))
                 return found.Select(code => new UnknownCodeCandidate { Value = code.Value, Count = code.Count, Spellings = code.Spellings });
         }
 
         return [];
     }
 
-    private static bool IsNines(double value) =>
-        Math.Abs(value).ToString("R", CultureInfo.InvariantCulture).All(digit => digit == '9');
+    private static bool FarOffAndShared(List<Entry> found, double next, double range) =>
+        Math.Abs(found[^1].Value - next) > (found.All(code => IsAll('9', code.Value)) ? 1 : FarOff) * range
+        && found.Any(code => code.Count >= LeastRows);
+
+    private static bool Spelled(List<Entry> found, double next, double range) =>
+        found.All(code => IsAll('9', code.Value) || IsAll('7', code.Value))
+        && Digits(found[0].Value).Length == Digits(found[^1].Value).Length
+        // Beyond the others counted from zero: the 7 that is the least of 7, 12 and 14 is a true value.
+        && found.All(code => Math.Abs(code.Value) > Math.Abs(next))
+        && Math.Abs(found[^1].Value - next) >= 2
+        && Math.Abs(found[0].Value - next) >= range;
+
+    private static bool IsAll(char digit, double value) => Digits(value).All(d => d == digit);
+
+    private static string Digits(double value) => Math.Abs(value).ToString("R", CultureInfo.InvariantCulture);
 }
