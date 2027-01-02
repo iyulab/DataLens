@@ -10,7 +10,7 @@ Maintained from 0.14.1 onward; earlier releases are recorded by their tags only.
 
 ### Changed
 
-- Requires UAnalytics 0.35; nothing DataLens uses changed.
+- Requires UAnalytics 0.36; nothing DataLens uses changed.
 
 ## [0.31.0] - 2027-01-01
 
